@@ -1,0 +1,251 @@
+"""Playwright scraper for remates.funcionjudicial.gob.ec (RichFaces/JSF app)."""
+import asyncio
+import html
+import logging
+import re
+from datetime import date
+
+from playwright.async_api import async_playwright, Page, TimeoutError as PWTimeout
+
+BASE = "https://remates.funcionjudicial.gob.ec/rematesjudiciales-web/pages/public/filtrando0.jsf"
+log = logging.getLogger("remates.scrape")
+
+MONTHS = {"ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6,
+          "jul": 7, "ago": 8, "sep": 9, "sept": 9, "oct": 10, "nov": 11, "dic": 12}
+
+
+def _text(s: str) -> str:
+    s = re.sub(r"<(script|style).*?</\1>", "", s, flags=re.S)
+    s = re.sub(r"<br\s*/?>", "\n", s)
+    s = re.sub(r"<[^>]+>", " ", s)
+    return re.sub(r"[ \t\r]+", " ", html.unescape(s)).strip()
+
+
+def _num(s: str | None) -> float | None:
+    if not s:
+        return None
+    s = s.replace(",", "").strip()
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def _date(s: str) -> str | None:
+    m = re.match(r"([a-záé]+)\.?,?\s*(\d{1,2})\s+(\d{4})", s.strip().lower())
+    if not m or m.group(1)[:4].rstrip(".") not in MONTHS and m.group(1)[:3] not in MONTHS:
+        return None
+    mon = MONTHS.get(m.group(1)[:4]) or MONTHS[m.group(1)[:3]]
+    return date(int(m.group(3)), mon, int(m.group(2))).isoformat()
+
+
+async def _launch(p, headless=True):
+    kw = {"headless": headless, "args": ["--no-sandbox"]}
+    for path in ("/usr/bin/google-chrome", None):
+        try:
+            if path:
+                return await p.chromium.launch(executable_path=path, **kw)
+            return await p.chromium.launch(**kw)
+        except Exception:  # noqa: BLE001
+            continue
+    raise RuntimeError("No Chromium available. Run: playwright install chromium")
+
+
+async def _settle(page: Page, ms=600):
+    try:
+        await page.wait_for_load_state("networkidle", timeout=20000)
+    except PWTimeout:
+        pass
+    await page.wait_for_timeout(ms)
+
+
+# ---------------------------------------------------------------- listings
+def parse_rows(page_html: str) -> list[dict]:
+    rows = []
+    for m in re.finditer(r'<tr id="tablaResultados:(\d+)"[^>]*>(.*?)</tr>', page_html, re.S):
+        cells = re.findall(r'<td id="tablaResultados:\d+:[^"]+"[^>]*>(.*?)</td>', m.group(2), re.S)
+        if len(cells) < 10:
+            continue
+        t = [_text(c) for c in cells]
+        loc = [x.strip() for x in t[4].split("\n") if x.strip()]
+        pct = re.search(r"\(\s*(\d+)\s*%", t[9])
+        rows.append({
+            "code": t[2],
+            "auction_date": _date(t[3]),
+            "province": loc[0] if loc else None,
+            "canton": loc[1] if len(loc) > 1 else None,
+            "type": t[5],
+            "n_items": int(_num(t[6]) or 1),
+            "round": t[7],
+            "appraisal": _num(t[8]),
+            "base_value": _num(t[9].split("(")[0]),
+            "base_pct": int(pct.group(1)) if pct else None,
+        })
+    return rows
+
+
+async def _province_selector(page: Page) -> str:
+    return await page.evaluate(
+        """() => { const s=[...document.querySelectorAll('select')]
+                   .find(x=>[...x.options].some(o=>o.value==='ECU01')); return s ? '#'+s.id : null }""")
+
+
+async def _table_sig(page: Page) -> str:
+    return await page.evaluate(
+        "()=>{const t=document.getElementById('tablaResultados:tb');return t?t.innerText.slice(0,300):''}")
+
+
+async def _wait_change(page: Page, before: str, timeout=25000):
+    step = 250
+    for _ in range(timeout // step):
+        await page.wait_for_timeout(step)
+        if await _table_sig(page) != before:
+            await page.wait_for_timeout(300)
+            return True
+    return False
+
+
+async def scrape_listings(provinces: list[str] | None = None, headless=True) -> list[dict]:
+    """Return every listed lot across all provinces (or the given ECUxx codes)."""
+    out: dict[str, dict] = {}
+    async with async_playwright() as p:
+        browser = await _launch(p, headless)
+        page = await browser.new_page()
+        await page.goto(BASE, wait_until="networkidle")
+        await page.click("#mapIcon")
+        await _settle(page, 1500)
+        await page.evaluate("go_pichincha()")  # any province opens the filtered view
+        await _settle(page, 2000)
+        sel = await _province_selector(page)
+        options = await page.eval_on_selector_all(
+            f"{sel} option", "os=>os.filter(o=>o.value).map(o=>[o.value,o.textContent.trim()])")
+        for code, name in options:
+            if provinces and code not in provinces:
+                continue
+            before = await _table_sig(page)
+            await page.select_option(sel, code)
+            await _wait_change(page, before, 15000)
+            await _settle(page)
+            try:  # make sure the table now belongs to this province
+                await page.wait_for_function(
+                    """n=>{const b=document.body.innerText; if(b.includes('No existen Remates')) return true;
+                           const r=document.getElementById('tablaResultados:0'); return r&&r.innerText.includes(n)}""",
+                    arg=name.split()[0], timeout=20000)
+            except PWTimeout:
+                log.warning("%s: table did not refresh, skipping", name)
+                continue
+            # the data scroller keeps the previous province's page index: rewind to page 1
+            first = await page.query_selector("a[id='tablaResultados:down_ds_f']")
+            if first:
+                before = await _table_sig(page)
+                await first.click()
+                await _wait_change(page, before, 15000)
+            pageno, seen_sigs = 1, set()
+            while True:
+                html_ = await page.content()
+                if "No existen Remates" in html_:
+                    break
+                rows = parse_rows(html_)
+                sig = "|".join(r["code"] for r in rows)
+                if not rows or sig in seen_sigs:
+                    break
+                seen_sigs.add(sig)
+                for r in rows:
+                    out[r["code"]] = r
+                nxt = await page.query_selector("a[id='tablaResultados:down_ds_next']")
+                if not nxt:
+                    break
+                before = await _table_sig(page)
+                await nxt.click()
+                if not await _wait_change(page, before):
+                    break
+                pageno += 1
+            log.info("%s: %d pages, total lots so far %d", name, pageno, len(out))
+            # re-resolve selector (ids can be re-rendered)
+            sel = await _province_selector(page) or sel
+        await browser.close()
+    return list(out.values())
+
+
+# ---------------------------------------------------------------- details
+DETAIL_FIELDS = {
+    "court": r"Dependencia Jurisdiccional:\s*(.+?)\s+Localizaci",
+    "location": r"Localización del Bien:\s*(.+?)\s+Sector:",
+    "sector": r"Sector:\s*(.*?)\s+No\. Proceso",
+    "case_number": r"No\. Proceso:\s*(\S+)",
+    "bids_start": r"Fecha de Inicio de Posturas:\s*(\d{2}/\d{2}/\d{4}[^A-Za-z]*?)\s+Fecha de Fin",
+    "bids_end": r"Fecha de Fin de Posturas:\s*(\d{2}/\d{2}/\d{4} [\d:]+)",
+}
+
+
+def parse_detail(page_html: str) -> dict:
+    t = re.sub(r"\s+", " ", _text(page_html))
+    i = t.find("Código de Remate:")
+    t = t[i:] if i >= 0 else t
+    d = {k: (m.group(1).strip() if (m := re.search(rx, t)) else None) for k, rx in DETAIL_FIELDS.items()}
+    m = re.search(r"Fecha de Fin de Posturas:\s*\S+ \S+\s+(.*?)(?:Bien en Remate, Detalles|Espere\.\.\.|$)", t)
+    d["description"] = m.group(1).strip() if m else None
+    return d
+
+
+async def _open_code_search(page: Page):
+    await page.goto(BASE, wait_until="load")
+    await page.wait_for_function(
+        "typeof RichFaces!=='undefined' && (!!document.getElementById('codigoIcon')"
+        " || !!document.getElementById('codigoRemateInput'))", timeout=30000)
+    if await page.query_selector("#codigoRemateInput"):  # the session remembers the search mode
+        return
+    for _ in range(4):  # JS click bypasses the preloader overlay; retry until the AJAX panel renders
+        await page.evaluate("document.getElementById('codigoIcon').click()")
+        try:
+            await page.wait_for_selector("#codigoRemateInput", state="attached", timeout=6000)
+            return
+        except PWTimeout:
+            continue
+    raise RuntimeError("code search panel did not open")
+
+
+async def _detail_worker(browser, codes: asyncio.Queue, results: dict, delay: float):
+    ctx = await browser.new_context()  # own cookies = own JSF session; shared sessions clobber each other
+    page = await ctx.new_page()
+    await _open_code_search(page)
+    while True:
+        try:
+            code = codes.get_nowait()
+        except asyncio.QueueEmpty:
+            break
+        num = code.replace("EC-RJ-", "")
+        for attempt in range(3):
+            try:
+                if not await page.query_selector("#codigoRemateInput"):
+                    await _open_code_search(page)
+                await page.fill("#codigoRemateInput", num, force=True)
+                await page.evaluate("document.querySelector('input[value=Buscar]').click()")
+                await page.wait_for_function(
+                    "c=>{const r=document.getElementById('tablaResultados:0');return r&&r.innerText.includes(c)}",
+                    arg=code, timeout=20000)
+                await page.evaluate("document.querySelector(\"[id='tablaResultados:0'] a.no-decor\").click()")
+                await page.wait_for_selector("text=No. Proceso", timeout=25000)
+                results[code] = parse_detail(await page.content())
+                await _open_code_search(page)
+                break
+            except Exception as e:  # noqa: BLE001
+                log.warning("detail %s attempt %d failed: %s", code, attempt + 1, str(e).splitlines()[0][:120])
+                try:
+                    await _open_code_search(page)
+                except Exception:  # noqa: BLE001
+                    pass
+        await asyncio.sleep(delay)
+    await ctx.close()
+
+
+async def scrape_details(codes: list[str], concurrency=3, delay=0.5, headless=True) -> dict:
+    q: asyncio.Queue = asyncio.Queue()
+    for c in codes:
+        q.put_nowait(c)
+    results: dict = {}
+    async with async_playwright() as p:
+        browser = await _launch(p, headless)
+        await asyncio.gather(*[_detail_worker(browser, q, results, delay) for _ in range(concurrency)])
+        await browser.close()
+    return results
