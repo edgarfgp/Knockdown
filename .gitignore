@@ -1,4 +1,12 @@
+node_modules/
 __pycache__/
 *.pyc
 *.log
 *.png
+.wrangler/
+.dev.vars
+.env*.local
+app/dist/
+app/.expo/
+scraper/d1.sql
+scraper/deals.html

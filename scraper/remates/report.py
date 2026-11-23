@@ -3,7 +3,7 @@ import html
 import json
 from datetime import datetime
 
-COLS = ["score", "verdict", "suggested_bid", "max_bid", "deposit_10pct", "market_value_est", "code", "auction_date", "province", "canton", "type", "round", "appraisal", "base_value",
+COLS = ["score", "verdict", "suggested_bid", "max_bid", "deposit_10pct", "market_value_est", "source", "institution", "code", "auction_date", "province", "canton", "type", "round", "appraisal", "base_value",
         "base_pct", "land_m2", "built_m2", "ppm2", "peer_median_ppm2", "flags", "why", "summary",
         "sector", "court", "case_number", "bids_end", "market_basis", "est_profit", "needs_lawyer"]
 
@@ -47,7 +47,7 @@ Bid $ = suggested sealed bid; Max $ = most you can pay and still hit the target 
 <div class="wrap"><table><thead><tr id="h"></tr></thead><tbody id="b"></tbody></table></div>
 <script>
 const D={data};
-const C=[["score","Score"],["verdict","Verdict"],["suggested_bid","Bid $"],["max_bid","Max $"],["deposit_10pct","Deposit $"],["code","Code"],["auction_date","Date"],["province","Province"],["canton","Canton"],
+const C=[["score","Score"],["verdict","Verdict"],["suggested_bid","Bid $"],["max_bid","Max $"],["deposit_10pct","Deposit $"],["institution","Source"],["code","Code"],["auction_date","Date"],["province","Province"],["canton","Canton"],
 ["type","Type"],["round","Round"],["appraisal","Appraisal $"],["base_value","Base $"],["base_pct","%"],
 ["land_m2","Land m²"],["built_m2","Built m²"],["ppm2","$/m²"],["peer_median_ppm2","Peer $/m²"],["summary","Notes"]];
 let sk="score",sd=-1;const $=i=>document.getElementById(i);
@@ -76,7 +76,7 @@ def _fmt(v):
 
 
 def _line(l):
-    return (f"| {l['code']} | {l['auction_date']} | {l['province'].title()}/{(l['canton'] or '').title()} | {l['type']} | "
+    return (f"| {l.get('institution') or l['source']} {l['code']} | {l['auction_date']} | {(l['province'] or '').title()}/{(l['canton'] or '').title()} | {l['type']} | "
             f"{_fmt(l['legal_min_bid'])} | {_fmt(l.get('suggested_bid'))} | {_fmt(l['max_bid'])} | "
             f"{_fmt(l.get('deposit_10pct'))} | {l['score']} | {l.get('flags') or ''} |")
 

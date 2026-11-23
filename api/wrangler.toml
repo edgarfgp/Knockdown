@@ -1,0 +1,12 @@
+name = "remates-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "remates"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"   # wrangler d1 create remates
+
+# Secrets (wrangler secret put): API_TOKEN
+[vars]
+ALLOWED_ORIGIN = "*"

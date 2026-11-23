@@ -1,0 +1,127 @@
+"""CLI: python -m remates daily
+
+Stages (each incremental and safe to re-run):
+  listings  every lot from every source (judicial, BIESS, CFN/Banco del Pacífico/BanEcuador)
+  details   appraisal text for judicial lots (the other sources come with details)
+  enrich    structured features (Claude if ANTHROPIC_API_KEY is set, else regex)
+  analyze   score, valuation and bid for every upcoming lot -> analysis table
+  report    deals.csv / deals.html / digest.md
+  export    d1.sql, a full refresh of lots + analysis for Cloudflare D1
+  daily     all of the above
+"""
+import argparse
+import asyncio
+import json
+import logging
+from datetime import date, timedelta
+
+from . import bid, db, enrich, report, score, scrape
+from .sources import biess, cfn
+
+SOURCES = {"judicial", "biess", "cfn"}
+STAGES = ["listings", "details", "enrich", "analyze", "report", "export"]
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="remates")
+    ap.add_argument("stage", choices=STAGES + ["daily"])
+    ap.add_argument("--db", default="remates.db")
+    ap.add_argument("--sources", default=",".join(sorted(SOURCES)))
+    ap.add_argument("--provinces", help="judicial only: comma list of ECUxx codes")
+    ap.add_argument("--concurrency", type=int, default=5)
+    ap.add_argument("--llm", action="store_true", help="re-enrich with Claude even if heuristic features exist")
+    ap.add_argument("--from", dest="dfrom")
+    ap.add_argument("--to", dest="dto", default="2099-12-31")
+    ap.add_argument("--out", default="deals")
+    a = ap.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s", datefmt="%H:%M:%S")
+    log = logging.getLogger("remates")
+    today = date.today().isoformat()
+    a.dfrom = a.dfrom or today
+    stages = STAGES if a.stage == "daily" else [a.stage]
+    sources = set(a.sources.split(","))
+    con = db.connect(a.db)
+
+    if "listings" in stages:
+        if "judicial" in sources:
+            provs = a.provinces.split(",") if a.provinces else None
+            rows = asyncio.run(scrape.scrape_listings(provs))
+            db.upsert_lots(con, [{**r, "source": "judicial", "institution": "Función Judicial",
+                                  "source_url": scrape.BASE} for r in rows])
+            log.info("judicial: %d lots", len(rows))
+        for name, mod in (("biess", biess), ("cfn", cfn)):
+            if name in sources:
+                try:
+                    rows = asyncio.run(mod.scrape())
+                    db.upsert_lots(con, rows)
+                    # portals that publish area as a field: build features now so the area isn't lost
+                    with_ids = [{**r, "id": f"{r['source']}:{r['code']}"} for r in rows]
+                    db.upsert_features(con, enrich.enrich(with_ids, use_llm=False))
+                    log.info("%s: %d lots", name, len(rows))
+                except Exception as e:  # noqa: BLE001  one broken source must not stop the run
+                    log.error("%s failed: %s", name, e)
+
+    if "details" in stages and "judicial" in sources:
+        codes = db.judicial_missing_details(con, a.dfrom)
+        log.info("judicial details: %d to fetch", len(codes))
+        for i in range(0, len(codes), 30):
+            got = asyncio.run(scrape.scrape_details(codes[i:i + 30], a.concurrency))
+            db.update_details(con, {f"judicial:{c}": {
+                "office": d.get("court"), "parish": d.get("sector"), "case_number": d.get("case_number"),
+                "bids_end": d.get("bids_end"), "description": d.get("description"),
+                "instalments_ok": d.get("instalments_ok")} for c, d in got.items()})
+            log.info("judicial details: %d/%d", min(i + 30, len(codes)), len(codes))
+
+    if "enrich" in stages:
+        todo = db.missing_features(con, llm=a.llm)
+        db.upsert_features(con, enrich.enrich(todo, use_llm=True if a.llm else None))
+        log.info("enrich: %d lots", len(todo))
+
+    lots = None
+    if {"analyze", "report", "export"} & set(stages):
+        lots = score.score_all(db.all_lots(con), db.prior_rounds(con))  # peers use every lot ever seen
+        lots = [l for l in lots if l["auction_date"] and a.dfrom <= l["auction_date"] <= a.dto]
+        bid.apply(lots)
+        db.save_analysis(con, lots)
+        log.info("analyze: %d upcoming lots", len(lots))
+
+    if "report" in stages:
+        report.write_csv(lots, f"{a.out}.csv")
+        report.write_html(lots, f"{a.out}.html", f"Remates Ecuador: upcoming auctions from {a.dfrom}")
+        new = {r[0] for r in con.execute("SELECT id FROM lots WHERE substr(first_seen,1,10) >= ?",
+                                         ((date.today() - timedelta(days=1)).isoformat(),))}
+        report.write_digest(lots, "digest.md", today, {i.split(":", 1)[1] for i in new},
+                            (date.today() + timedelta(days=21)).isoformat())
+        log.info("report: deals.csv, deals.html, digest.md")
+
+    if "export" in stages:
+        n = export_d1(con, {l["id"] for l in lots}, "d1.sql")
+        log.info("export: %d lots -> d1.sql", n)
+
+
+def _sql(v):
+    if v is None:
+        return "NULL"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    return "'" + str(v).replace("'", "''") + "'"
+
+
+def export_d1(con, ids: set[str], path: str) -> int:
+    """Full refresh of the scraped tables. User tables (applications, scenarios, notes) are never touched."""
+    lines = ["DELETE FROM analysis;", "DELETE FROM lots;"]
+    for r in con.execute("SELECT * FROM lots"):
+        if r["id"] in ids:
+            lines.append(f"INSERT INTO lots ({','.join(db.LOT_COLS)}) VALUES ({','.join(_sql(r[c]) for c in db.LOT_COLS)});")
+    cols = [c[1] for c in con.execute("PRAGMA table_info(analysis)")]
+    for r in con.execute("SELECT * FROM analysis"):
+        lines.append(f"INSERT INTO analysis ({','.join(cols)}) VALUES ({','.join(_sql(r[c]) for c in cols)});")
+    meta = json.dumps({"updated_at": db.now(), "lots": len(ids)})
+    lines.append(f"INSERT OR REPLACE INTO meta (key, value) VALUES ('last_sync', {_sql(meta)});")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines))
+    return len(ids)
+
+
+if __name__ == "__main__":
+    main()

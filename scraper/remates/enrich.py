@@ -114,7 +114,7 @@ TOOL = {
 
 def _llm_one(client, lot: dict) -> dict:
     prompt = (
-        f"Lot {lot['code']} | type: {lot.get('type')} | {lot.get('province')}, {lot.get('canton')} | "
+        f"Lot {lot['code']} ({lot.get('source')}) | type: {lot.get('type')} | {lot.get('province')}, {lot.get('canton')} | "
         f"sector: {lot.get('sector')} | appraisal USD {lot.get('appraisal')} | base USD {lot.get('base_value')} "
         f"({lot.get('base_pct')}%) | round: {lot.get('round')}\n\nAppraisal text:\n{(lot.get('description') or '')[:6000]}"
     )
@@ -130,7 +130,12 @@ def _llm_one(client, lot: dict) -> dict:
 def enrich(lots: list[dict], use_llm: bool | None = None, workers=4) -> dict[str, dict]:
     if use_llm is None:
         use_llm = bool(os.getenv("ANTHROPIC_API_KEY"))
-    out = {l["code"]: heuristic(l.get("description"), l.get("type")) for l in lots}
+    out = {}
+    for l in lots:
+        h = heuristic(l.get("description"), l.get("type"))
+        if l.get("built_m2") and not h.get("built_m2"):  # area published as a structured field (BIESS)
+            h["built_m2"] = l["built_m2"]
+        out[l["id"]] = h
     if not use_llm:
         return out
     import anthropic
@@ -138,10 +143,10 @@ def enrich(lots: list[dict], use_llm: bool | None = None, workers=4) -> dict[str
 
     def job(lot):
         try:
-            return lot["code"], _llm_one(client, lot)
+            return lot["id"], _llm_one(client, lot)
         except Exception as e:  # noqa: BLE001
-            log.warning("LLM failed for %s: %s", lot["code"], str(e)[:120])
-            return lot["code"], None
+            log.warning("LLM failed for %s: %s", lot["id"], str(e)[:120])
+            return lot["id"], None
 
     with ThreadPoolExecutor(workers) as ex:
         for code, data in ex.map(job, [l for l in lots if l.get("description")]):

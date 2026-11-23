@@ -97,7 +97,8 @@ def score_all(lots: list[dict], reauctions: dict | None = None) -> list[dict]:
         pts_llm = f["llm_score"] * 2.5 if f.get("llm_score") is not None else 12.5
         pen = sum(FLAG_PENALTY.get(x, 3) for x in f.get("red_flags", []))
         bonus = min(6, 2 * len(f.get("positives", [])))
-        n_rounds = reauctions.get((l.get("case_number"), round(l.get("appraisal") or 0)), 1)
+        n_rounds = reauctions.get((l.get("source"), l.get("case_number"), round(l.get("appraisal") or 0)), 1)
+        l["times_listed"] = n_rounds
         if n_rounds > 1:
             why.append(f"same property listed {n_rounds}x (went unsold)")
             bonus += 3

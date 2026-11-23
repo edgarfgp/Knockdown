@@ -10,7 +10,7 @@ fi
 
 python3 -m remates daily --concurrency 5
 
-git add remates.db digest.md deals.csv deals.html
+git add remates.db digest.md deals.csv
 if ! git diff --cached --quiet; then
   git commit -q -m "Daily update $(date +%F)"
   git push -q

@@ -184,8 +184,23 @@ def parse_detail(page_html: str) -> dict:
     t = t[i:] if i >= 0 else t
     d = {k: (m.group(1).strip() if (m := re.search(rx, t)) else None) for k, rx in DETAIL_FIELDS.items()}
     m = re.search(r"Fecha de Fin de Posturas:\s*\S+ \S+\s+(.*?)(?:Bien en Remate, Detalles|Espere\.\.\.|$)", t)
-    d["description"] = m.group(1).strip() if m else None
+    d.update(split_boilerplate(m.group(1).strip() if m else None))
     return d
+
+
+def split_boilerplate(desc: str | None) -> dict:
+    """The portal appends the bidding instructions to every appraisal text. Keep the facts, drop the rest."""
+    if not desc:
+        return {"description": None}
+    out = {}
+    i = desc.find("¿ Está Interesado ?")
+    tail = desc[i:] if i >= 0 else ""
+    out["description"] = (desc[:i] if i >= 0 else desc).strip()
+    if tail:
+        out["instalments_ok"] = 1 if re.search(r"remate SI acepta pago a plazo", tail) else 0
+        fee = re.search(r"tasa por servicios en cada remate es de ([\d.]+) USD", tail)
+        out["service_fee"] = float(fee.group(1)) if fee else None
+    return out
 
 
 async def _open_code_search(page: Page):
