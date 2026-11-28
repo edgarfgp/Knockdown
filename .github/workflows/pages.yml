@@ -49,7 +49,8 @@ jobs:
 
       - name: Phone notification (ntfy)
         if: ${{ env.NTFY_TOPIC != '' }}
-        run: head -c 3500 digest.md | curl -s -H "Title: Knockdown: daily digest" -H "Markdown: yes" --data-binary @- "https://ntfy.sh/$NTFY_TOPIC"
+        run: |
+          head -c 3500 digest.md | curl -s -H "Title: Knockdown daily digest" -H "Markdown: yes" --data-binary @- "https://ntfy.sh/$NTFY_TOPIC"
 
   deploy:
     needs: scrape
