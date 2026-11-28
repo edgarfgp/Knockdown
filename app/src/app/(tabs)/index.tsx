@@ -2,11 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 
+import { LocationPicker } from '@/components/location-picker';
 import { LotCard } from '@/components/lot-card';
 import { Button, Chip, Empty, ErrorBox, Eyebrow, Loading, Row, Screen, T } from '@/components/ui';
 import { C, F, MaxWidth, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
-import { shortDate, title, TYPE_LABEL } from '@/lib/format';
+import { shortDate, TYPE_LABEL } from '@/lib/format';
 import type { Filters, Lot } from '@/lib/types';
 
 const SORTS = [
@@ -28,7 +29,6 @@ export default function Board() {
 
   const facets = useApi(() => api.facets(), 'facets');
   const scenarios = useApi(() => api.scenarios(), 'scenarios');
-  const cantons = useApi(() => (filters.province ? api.cantons(filters.province) : Promise.resolve([])), filters.province ?? '');
 
   // apply ?scenario=id from the Scenarios tab
   useEffect(() => {
@@ -68,7 +68,7 @@ export default function Board() {
   const cardW = cols === 1 ? inner : (inner - gap * (cols - 1)) / cols;
 
   const sync = facets.data?.last_sync;
-  const activeCount = Object.entries(filters).filter(([k, v]) => k !== 'q' && v !== undefined && v !== false && v !== '').length;
+  const activeCount = Object.entries(filters).filter(([k, v]) => !['q', 'province', 'canton'].includes(k) && v !== undefined && v !== false && v !== '').length;
   const totals = useMemo(() => facets.data?.sources.reduce((a, s) => a + s.n, 0) ?? 0, [facets.data]);
 
   const saveScenario = async () => {
@@ -103,10 +103,12 @@ export default function Board() {
         ))}
       </ScrollView>
 
+      <LocationPicker province={filters.province} canton={filters.canton} onChange={(province, canton) => set({ province, canton })} />
+
       {/* search + filters */}
       <View style={styles.panel}>
         <Row gap={S.sm}>
-          <TextInput value={q} onChangeText={setQ} placeholder="Search canton, parish, code, description…" placeholderTextColor={C.inkFaint} style={styles.search} />
+          <TextInput value={q} onChangeText={setQ} placeholder="Search code, parish, address, description…" placeholderTextColor={C.inkFaint} style={styles.search} />
           <Pressable onPress={() => setShowFilters((x) => !x)} style={styles.filterBtn}>
             <T style={{ fontFamily: F.bodySemi, color: C.ink }}>{showFilters ? 'Hide filters' : `Filters${activeCount ? ` · ${activeCount}` : ''}`}</T>
           </Pressable>
@@ -133,19 +135,6 @@ export default function Board() {
               <Chip label="Discounted only" active={filters.max_base_pct === 99} onPress={() => toggle('max_base_pct', 99)} />
               <Chip label="Next 14 days" active={filters.days === 14} onPress={() => toggle('days', 14)} />
             </FilterRow>
-            <FilterRow label="Province">
-              {facets.data?.provinces.map((p) => (
-                <Chip key={p.province} label={title(p.province)} count={p.n} active={filters.province === p.province}
-                  onPress={() => set({ province: filters.province === p.province ? undefined : p.province, canton: undefined })} />
-              ))}
-            </FilterRow>
-            {filters.province && !!cantons.data?.length && (
-              <FilterRow label="Canton">
-                {cantons.data.map((c) => (
-                  <Chip key={c.canton} label={title(c.canton)} count={c.n} active={filters.canton === c.canton} onPress={() => toggle('canton', c.canton)} />
-                ))}
-              </FilterRow>
-            )}
           </View>
         )}
         <Row wrap gap={6} style={{ justifyContent: 'space-between' }}>

@@ -26,7 +26,7 @@ export default function AppTabs() {
           <View style={{ flexGrow: 1 }} />
           <TabTrigger name="index" href="/" asChild><TabButton path="/">Board</TabButton></TabTrigger>
           <TabTrigger name="scenarios" href="/scenarios" asChild><TabButton path="/scenarios">Scenarios</TabButton></TabTrigger>
-          <TabTrigger name="applications" href="/applications" asChild><TabButton path="/applications">Bids</TabButton></TabTrigger>
+          <TabTrigger name="applications" href="/applications" asChild><TabButton path="/applications">My lots</TabButton></TabTrigger>
           <TabTrigger name="settings" href="/settings" asChild><TabButton path="/settings">Settings</TabButton></TabTrigger>
         </View>
       </TabList>

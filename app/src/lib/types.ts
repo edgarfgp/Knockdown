@@ -14,7 +14,7 @@ export type Lot = {
   est_profit: number | null; ppm2: number | null; peer_median_ppm2: number | null; land_m2: number | null;
   built_m2: number | null; flags: string | null; positives: string | null; why: string | null;
   summary: string | null; needs_lawyer: number | null; times_listed: number | null; border_zone: 'urban' | 'rural' | 'unknown' | null;
-  application_id: string | null; application_status: string | null;
+  application_id: string | null; application_status: string | null; watched?: boolean;
 };
 
 export type Filters = {
@@ -35,6 +35,14 @@ export type Application = {
   outcome_price: number | null; created_at: string; updated_at: string; score?: number | null;
   live_auction_date?: string | null;
 };
+
+/** A saved lot: what it looked like when saved, its live version (null once it leaves the portals) and what changed. */
+export type WatchEntry = {
+  lot_id: string; saved_at: string; saved: Lot; lot: Lot | null;
+  changes: { price_from?: number | null; date_from?: string; round_from?: string | null; gone?: boolean };
+};
+
+export type Place = { province: string; canton: string | null; n: number };
 
 export type Facets = {
   sources: { source: string; institution: string | null; n: number }[];

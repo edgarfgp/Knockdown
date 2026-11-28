@@ -17,6 +17,7 @@ from datetime import date, timedelta
 
 from . import bid, border, db, enrich, photos, report, score, scrape
 from .sources import biess, cfn
+from .sources.common import norm_province
 
 SOURCES = {"judicial", "biess", "cfn"}
 STAGES = ["listings", "details", "photos", "enrich", "analyze", "report", "export"]
@@ -162,6 +163,8 @@ def export_json(con, ids: set[str], out_dir: str) -> int:
         if r["id"] in ids:
             d = {k: r[k] for k in r.keys() if r[k] is not None and k not in ("first_seen", "last_seen")}
             d["first_seen"] = r["first_seen"]
+            if d.get("province"):  # one spelling per province across sources
+                d["province"] = norm_province(d["province"])
             if photos.have(r["id"]):  # self-hosted copy, relative to the site root
                 d["photo_url"] = f"photos/{photos.filename(r['id'])}"
             rows.append(d)

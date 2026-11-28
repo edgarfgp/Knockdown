@@ -4,13 +4,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
 import { buildChecklist } from './checklists';
-import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Scenario } from './types';
+import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Place, Scenario, WatchEntry } from './types';
 
 const DATA_URL = Platform.OS === 'web'
   ? `${process.env.EXPO_BASE_URL ?? ''}/data`
   : process.env.EXPO_PUBLIC_DATA_URL ?? 'https://edgarfgp.github.io/Knockdown/data';
 
-const KEYS = { apps: 'kd.applications', scenarios: 'kd.scenarios', profile: 'kd.profile' };
+const KEYS = { apps: 'kd.applications', scenarios: 'kd.scenarios', profile: 'kd.profile', watch: 'kd.watch', migrated: 'kd.migrated.watch' };
+
+type Saved = { lot_id: string; saved_at: string; saved: Lot };
 
 export const DEFAULT_SCENARIOS: Omit<Scenario, 'count'>[] = [
   { id: 'best', name: 'Best deals', description: 'Worth bidding on, highest score first', filters: { verdict: 'BID' }, sort: 'score' },
@@ -29,6 +31,31 @@ async function read<T>(key: string, fallback: T): Promise<T> {
   try { const v = await AsyncStorage.getItem(key); return v ? (JSON.parse(v) as T) : fallback; } catch { return fallback; }
 }
 async function write(key: string, value: unknown) { await AsyncStorage.setItem(key, JSON.stringify(value)); }
+
+// One-off: before the watchlist existed, every tracked lot started as an application in 'watching'.
+// Untouched ones (no step ticked) were only ever saves, so they move to the watchlist.
+let migration: Promise<void> | null = null;
+function migrate() {
+  if (!migration) {
+    migration = (async () => {
+      if (await AsyncStorage.getItem(KEYS.migrated)) return;
+      const apps = await read<Application[]>(KEYS.apps, []);
+      const saves = apps.filter((a) => a.status === 'watching' && !a.checklist.some((s) => s.done));
+      if (saves.length) {
+        const watch = await read<Saved[]>(KEYS.watch, []);
+        const have = new Set(watch.map((w) => w.lot_id));
+        await write(KEYS.watch, [...saves.filter((a) => !have.has(a.lot_id)).map((a) => ({ lot_id: a.lot_id, saved_at: a.created_at, saved: a.lot_snapshot })), ...watch]);
+        await write(KEYS.apps, apps.filter((a) => !saves.includes(a)).map((a) => (a.status === 'watching' ? { ...a, status: 'preparing' } : a)));
+      }
+      await AsyncStorage.setItem(KEYS.migrated, '1');
+    })().catch(() => { migration = null; });
+  }
+  return migration;
+}
+const readApps = async () => { await migrate(); return read<Application[]>(KEYS.apps, []); };
+const readWatch = async () => { await migrate(); return read<Saved[]>(KEYS.watch, []); };
+
+const fold = (s: string | null | undefined) => (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // ---------- data snapshot
 let cache: Promise<{ lots: Lot[]; meta: { updated_at: string; lots: number } | null }> | null = null;
@@ -53,8 +80,8 @@ const open = (l: Lot, today: string) => l.auction_date >= today && (!l.doc_deadl
 function matches(l: Lot, f: Filters, today: string) {
   if (!open(l, today)) return false;
   if (f.q) {
-    const q = f.q.toLowerCase();
-    if (![l.description, l.code, l.canton, l.parish, l.address].some((v) => v && v.toLowerCase().includes(q))) return false;
+    const q = fold(f.q);
+    if (![l.description, l.code, l.province, l.canton, l.parish, l.address].some((v) => v && fold(v).includes(q))) return false;
   }
   if (f.source && l.source !== f.source) return false;
   if (f.province && l.province !== f.province) return false;
@@ -83,12 +110,13 @@ const SORTS: Record<string, (a: Lot, b: Lot) => number> = {
 };
 
 async function withApps(lots: Lot[]) {
-  const apps = await read<Application[]>(KEYS.apps, []);
+  const apps = await readApps();
+  const watched = new Set((await readWatch()).map((w) => w.lot_id));
   const byLot = new Map(apps.map((a) => [a.lot_id, a]));
   return lots.map((l) => {
     const { description, ...rest } = l;
     const a = byLot.get(l.id);
-    return { ...rest, excerpt: description ? description.slice(0, 180) : null, application_id: a?.id ?? null, application_status: a?.status ?? null } as Lot;
+    return { ...rest, excerpt: description ? description.slice(0, 180) : null, application_id: a?.id ?? null, application_status: a?.status ?? null, watched: watched.has(l.id) } as Lot;
   });
 }
 
@@ -118,10 +146,11 @@ export const staticBackend = {
       .slice(0, 8);
     const area = lots.filter((l) => l.type_group === lot.type_group && l.province === lot.province && l.canton === lot.canton);
     const withPpm2 = area.filter((l) => l.ppm2 != null).map((l) => l.ppm2 as number);
-    const apps = await read<Application[]>(KEYS.apps, []);
+    const apps = await readApps();
     const application = apps.find((a) => a.lot_id === id) ?? null;
+    const watched = (await readWatch()).some((w) => w.lot_id === id);
     return {
-      lot: { ...lot, application_id: application?.id ?? null, application_status: application?.status ?? null },
+      lot: { ...lot, application_id: application?.id ?? null, application_status: application?.status ?? null, watched },
       comparables: await withApps(comps),
       area_stats: {
         n: area.length,
@@ -159,6 +188,50 @@ export const staticBackend = {
     return [...m.entries()].map(([canton, n]) => ({ canton, n })).sort((a, b) => a.canton.localeCompare(b.canton));
   },
 
+  /** Every province, and every canton within it, that has upcoming lots. canton null = whole province. */
+  async places(): Promise<Place[]> {
+    const { lots } = await snapshot();
+    const today = todayEc();
+    const m = new Map<string, Place>();
+    const bump = (province: string, canton: string | null) => {
+      const k = `${province}|${canton ?? ''}`;
+      const e = m.get(k); if (e) e.n++; else m.set(k, { province, canton, n: 1 });
+    };
+    lots.filter((l) => l.province && open(l, today)).forEach((l) => { bump(l.province!, null); if (l.canton) bump(l.province!, l.canton); });
+    return [...m.values()].sort((a, b) => b.n - a.n);
+  },
+
+  async watchlist(): Promise<WatchEntry[]> {
+    const watch = await readWatch();
+    const { lots } = await snapshot().catch(() => ({ lots: [] as Lot[] }));
+    const today = todayEc();
+    const live = await withApps(lots.filter((l) => watch.some((w) => w.lot_id === l.id) && open(l, today)));
+    const byId = new Map(live.map((l) => [l.id, l]));
+    return watch.map((w) => {
+      const lot = byId.get(w.lot_id) ?? null;
+      const changes: WatchEntry['changes'] = {};
+      if (!lot) changes.gone = true;
+      else {
+        if (lot.base_value !== w.saved.base_value) changes.price_from = w.saved.base_value;
+        if (lot.auction_date !== w.saved.auction_date) changes.date_from = w.saved.auction_date;
+        if ((lot.round ?? null) !== (w.saved.round ?? null)) changes.round_from = w.saved.round ?? null;
+      }
+      return { lot_id: w.lot_id, saved_at: w.saved_at, saved: w.saved, lot, changes };
+    }).sort((a, b) => Number(!!a.changes.gone) - Number(!!b.changes.gone) || (a.lot ?? a.saved).auction_date.localeCompare((b.lot ?? b.saved).auction_date));
+  },
+  async watch(lot_id: string) {
+    const watch = await readWatch();
+    if (watch.some((w) => w.lot_id === lot_id)) return;
+    const { lots } = await snapshot();
+    const lot = lots.find((l) => l.id === lot_id);
+    if (!lot) throw new Error('Lot not found');
+    const { description: _d, ...saved } = lot;
+    await write(KEYS.watch, [{ lot_id, saved_at: new Date().toISOString(), saved: saved as Lot }, ...watch]);
+  },
+  async unwatch(lot_id: string) {
+    await write(KEYS.watch, (await readWatch()).filter((w) => w.lot_id !== lot_id));
+  },
+
   async scenarios(): Promise<Scenario[]> {
     const { lots } = await snapshot();
     const today = todayEc();
@@ -177,14 +250,14 @@ export const staticBackend = {
   },
 
   async applications() {
-    const apps = await read<Application[]>(KEYS.apps, []);
+    const apps = await readApps();
     const { lots } = await snapshot().catch(() => ({ lots: [] as Lot[] }));
     const byId = new Map(lots.map((l) => [l.id, l]));
     return apps.map((a) => ({ ...a, score: byId.get(a.lot_id)?.score ?? null, live_auction_date: byId.get(a.lot_id)?.auction_date ?? null }))
       .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   },
   async apply(lot_id: string, payment: 'contado' | 'plazo', bid_amount?: number): Promise<Application> {
-    const apps = await read<Application[]>(KEYS.apps, []);
+    const apps = await readApps();
     const existing = apps.find((a) => a.lot_id === lot_id);
     if (existing) return existing;
     const { lots } = await snapshot();
@@ -194,15 +267,16 @@ export const staticBackend = {
     if (!open(lot, today)) throw new Error('Registration for this auction has closed');
     const now = new Date().toISOString();
     const app: Application = {
-      id: uid(), lot_id, lot_snapshot: lot, status: 'watching', bid_amount: bid_amount ?? lot.suggested_bid ?? null,
+      id: uid(), lot_id, lot_snapshot: lot, status: 'preparing', bid_amount: bid_amount ?? lot.suggested_bid ?? null,
       payment, max_bid: lot.max_bid ?? null, checklist: buildChecklist(lot, payment, await this.profile()), notes: null,
       outcome_price: null, created_at: now, updated_at: now,
     };
     await write(KEYS.apps, [app, ...apps]);
+    await this.unwatch(lot_id); // planning a bid moves it from Watching to Bidding
     return app;
   },
   async updateApplication(id: string, b: Record<string, any>): Promise<Application> {
-    const apps = await read<Application[]>(KEYS.apps, []);
+    const apps = await readApps();
     const cur = apps.find((a) => a.id === id);
     if (!cur) throw new Error('Application not found');
     let checklist = b.checklist ?? cur.checklist;
@@ -220,7 +294,7 @@ export const staticBackend = {
     return next;
   },
   async deleteApplication(id: string) {
-    const apps = await read<Application[]>(KEYS.apps, []);
+    const apps = await readApps();
     await write(KEYS.apps, apps.filter((a) => a.id !== id));
   },
 
@@ -236,12 +310,13 @@ export const staticBackend = {
 export async function exportPersonalData() {
   return {
     version: 1, exported_at: new Date().toISOString(),
-    applications: await read(KEYS.apps, []), scenarios: await read(KEYS.scenarios, []), profile: await read(KEYS.profile, DEFAULT_PROFILE),
+    applications: await readApps(), watchlist: await readWatch(), scenarios: await read(KEYS.scenarios, []), profile: await read(KEYS.profile, DEFAULT_PROFILE),
   };
 }
 export async function importPersonalData(d: any) {
   if (!d || d.version !== 1) throw new Error('Not a Knockdown backup file');
   await write(KEYS.apps, d.applications ?? []);
+  if (d.watchlist) await write(KEYS.watch, d.watchlist);
   await write(KEYS.scenarios, d.scenarios ?? []);
   await write(KEYS.profile, d.profile ?? DEFAULT_PROFILE);
 }

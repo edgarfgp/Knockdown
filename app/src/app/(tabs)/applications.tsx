@@ -1,55 +1,121 @@
 import { Link } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { LotCard } from '@/components/lot-card';
 
 import { Button, Card, Chip, Empty, ErrorBox, Eyebrow, Field, Figure, Loading, Row, Screen, T } from '@/components/ui';
-import { C, F, R, S } from '@/constants/theme';
+import { C, F, MaxWidth, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
 import { daysUntil, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
-import type { Application } from '@/lib/types';
+import type { Application, WatchEntry } from '@/lib/types';
 
 const STATUSES = [
-  ['watching', 'Watching'], ['preparing', 'Preparing'], ['docs_submitted', 'Docs in'], ['deposit_ready', 'Deposit ready'],
+  ['preparing', 'Preparing'], ['docs_submitted', 'Docs in'], ['deposit_ready', 'Deposit ready'],
   ['bid_placed', 'Bid placed'], ['won', 'Won'], ['lost', 'Lost'], ['withdrawn', 'Withdrawn'],
 ] as const;
 const ACTIVE = new Set(['watching', 'preparing', 'docs_submitted', 'deposit_ready', 'bid_placed']);
+type Seg = 'watching' | 'bidding' | 'closed';
 
-export default function Applications() {
+export default function MyLots() {
   const { data, error, loading, refetch, setData } = useApi(() => api.applications(), 'applications');
-  const [tab, setTab] = useState<'active' | 'closed'>('active');
+  const watch = useApi(() => api.watchlist(), 'watchlist');
+  const [seg, setSeg] = useState<Seg>('watching');
+  const { width } = useWindowDimensions();
 
   const patch = async (id: string, body: Record<string, unknown>) => {
     const updated = await api.updateApplication(id, body);
     setData((cur) => cur?.map((a) => (a.id === id ? { ...a, ...updated } : a)) ?? null);
   };
 
-  const list = (data ?? []).filter((a) => (tab === 'active' ? ACTIVE.has(a.status) : !ACTIVE.has(a.status)))
-    .sort((a, b) => (a.lot_snapshot.auction_date ?? '').localeCompare(b.lot_snapshot.auction_date ?? ''));
-  const committed = (data ?? []).filter((a) => ACTIVE.has(a.status)).reduce((s, a) => s + (a.bid_amount ?? 0), 0);
-  const deposits = (data ?? []).filter((a) => ACTIVE.has(a.status)).reduce((s, a) => s + (a.bid_amount ?? 0) * (a.payment === 'plazo' ? 0.15 : 0.1), 0);
+  const apps = data ?? [];
+  const bidding = apps.filter((a) => ACTIVE.has(a.status));
+  const closed = apps.filter((a) => !ACTIVE.has(a.status));
+  const list = (seg === 'bidding' ? bidding : closed).sort((a, b) => (a.lot_snapshot.auction_date ?? '').localeCompare(b.lot_snapshot.auction_date ?? ''));
+  const committed = bidding.reduce((s, a) => s + (a.bid_amount ?? 0), 0);
+  const deposits = bidding.reduce((s, a) => s + (a.bid_amount ?? 0) * (a.payment === 'plazo' ? 0.15 : 0.1), 0);
+  const saved = watch.data ?? [];
+  const changed = saved.filter((w) => Object.keys(w.changes).length).length;
+
+  const cols = width >= 1100 ? 3 : width >= 700 ? 2 : 1;
+  const inner = Math.min(width, MaxWidth) - S.lg * 2;
+  const cardW = cols === 1 ? inner : (inner - S.md * (cols - 1)) / cols;
 
   return (
     <Screen>
       <View style={styles.mast}>
         <View style={{ gap: 6, flex: 1, minWidth: 240 }}>
-          <Eyebrow>Your bids</Eyebrow>
-          <T variant="display">Applications</T>
+          <Eyebrow>Private to this device</Eyebrow>
+          <T variant="display">My lots</T>
         </View>
-        <Row gap={S.xl} wrap>
-          <Figure label="Planned bids" value={usd(committed)} />
-          <Figure label="Deposits needed" value={usd(deposits)} tone={C.accent} />
-        </Row>
+        {seg === 'watching' ? (
+          <Row gap={S.xl} wrap>
+            <Figure label="Saved" value={String(saved.length)} />
+            <Figure label="Changed since saved" value={String(changed)} tone={changed ? C.accent : undefined} />
+          </Row>
+        ) : (
+          <Row gap={S.xl} wrap>
+            <Figure label="Planned bids" value={usd(committed)} />
+            <Figure label="Deposits needed" value={usd(deposits)} tone={C.accent} />
+          </Row>
+        )}
       </View>
-      <Row gap={6}>
-        <Chip label="Active" active={tab === 'active'} onPress={() => setTab('active')} count={(data ?? []).filter((a) => ACTIVE.has(a.status)).length} />
-        <Chip label="Closed" active={tab === 'closed'} onPress={() => setTab('closed')} count={(data ?? []).filter((a) => !ACTIVE.has(a.status)).length} />
+      <Row gap={6} wrap>
+        <Chip label="Watching" active={seg === 'watching'} onPress={() => setSeg('watching')} count={saved.length} />
+        <Chip label="Bidding" active={seg === 'bidding'} onPress={() => setSeg('bidding')} count={bidding.length} />
+        <Chip label="Closed" active={seg === 'closed'} onPress={() => setSeg('closed')} count={closed.length} />
       </Row>
-      {error ? <ErrorBox error={error} onRetry={refetch} />
+
+      {seg === 'watching' ? (
+        watch.error ? <ErrorBox error={watch.error} onRetry={watch.refetch} />
+          : watch.loading && !watch.data ? <Loading />
+          : !saved.length ? <Empty title="Nothing saved yet" body="Tap Save on any lot to keep an eye on it. You’ll see here when its price drops, its date moves or it leaves the portal. When you’re ready, open it and tap Plan a bid." />
+          : (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.md }}>
+              {saved.map((w) => <WatchItem key={w.lot_id} w={w} width={cardW} onRemoved={watch.refetch} />)}
+            </View>
+          )
+      ) : error ? <ErrorBox error={error} onRetry={refetch} />
         : loading && !data ? <Loading />
-        : !list.length ? <Empty title={tab === 'active' ? 'No bids in progress' : 'Nothing closed yet'} body="Open a lot on the board and tap Track this lot to build its step-by-step plan. Tracking is private to this device; nothing is sent to the court or the bank." />
+        : !list.length ? <Empty title={seg === 'bidding' ? 'No bids planned' : 'Nothing closed yet'} body="Open a saved lot and tap Plan a bid to get its step-by-step plan with due dates. Nothing is sent to the court or the bank." />
         : list.map((a) => <AppCard key={a.id} a={a} patch={patch} onDelete={async () => { await api.deleteApplication(a.id); refetch(); }} />)}
     </Screen>
+  );
+}
+
+function WatchItem({ w, width, onRemoved }: { w: WatchEntry; width: number; onRemoved: () => void }) {
+  const c = w.changes;
+  const notes: { text: string; good?: boolean }[] = [];
+  if (c.gone) notes.push({ text: 'No longer listed: auctioned, withdrawn or past its deadline' });
+  if (c.price_from !== undefined && w.lot) {
+    const down = (w.lot.base_value ?? 0) < (c.price_from ?? 0);
+    notes.push({ text: `Min bid ${down ? 'down' : 'up'}: ${usd(c.price_from)} → ${usd(w.lot.base_value)}`, good: down });
+  }
+  if (c.round_from !== undefined && w.lot) notes.push({ text: `New round: ${w.lot.round ?? 'relisted'}`, good: true });
+  if (c.date_from && w.lot) notes.push({ text: `Date moved: ${shortDate(c.date_from)} → ${shortDate(w.lot.auction_date)}` });
+
+  if (!w.lot) {
+    const l = w.saved;
+    return (
+      <Card style={{ width, gap: S.sm, opacity: 0.85 }}>
+        <T variant="eyebrow">{sourceLabel(l.source, l.institution)} · {l.code}</T>
+        <T variant="h3">{l.type} · {title(l.canton)}</T>
+        <T variant="small">{title(l.province)} · was {usd(l.base_value)} on {shortDate(l.auction_date)}</T>
+        <T style={{ color: C.alert }}>{notes[0].text}</T>
+        <Row><Button kind="ghost" label="Remove" onPress={async () => { await api.unwatch(w.lot_id); onRemoved(); }} /></Row>
+      </Card>
+    );
+  }
+  return (
+    <View style={{ width, gap: 6 }}>
+      {notes.map((n) => (
+        <View key={n.text} style={[styles.note, n.good && { backgroundColor: C.bidSoft, borderColor: C.bid }]}>
+          <T style={[styles.noteText, n.good && { color: C.bid }]}>{n.text}</T>
+        </View>
+      ))}
+      <LotCard lot={w.lot} width="100%" onSaveChange={(on) => { if (!on) onRemoved(); }} />
+    </View>
   );
 }
 
@@ -137,5 +203,7 @@ const styles = StyleSheet.create({
   status: { fontFamily: F.mono, fontSize: 11, color: C.accent, textTransform: 'uppercase', letterSpacing: 1 },
   step: { flexDirection: 'row', gap: S.md, paddingVertical: 10, paddingHorizontal: 6, borderRadius: R.sm, borderBottomWidth: 1, borderBottomColor: C.rule },
   box: { width: 22, height: 22, borderRadius: 4, borderWidth: 1.5, borderColor: C.ink, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  note: { borderWidth: 1, borderColor: C.accent, backgroundColor: C.paper, borderRadius: R.sm, paddingHorizontal: 10, paddingVertical: 6 },
+  noteText: { fontFamily: F.bodySemi, fontSize: 13, color: C.accent },
   due: { fontFamily: F.mono, fontSize: 12, color: C.inkSoft },
 });

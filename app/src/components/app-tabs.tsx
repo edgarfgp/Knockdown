@@ -14,7 +14,7 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon sf="slider.horizontal.3" md="tune" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="applications">
-        <NativeTabs.Trigger.Label>Bids</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>My lots</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'checklist', selected: 'checklist.checked' }} md="checklist" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">

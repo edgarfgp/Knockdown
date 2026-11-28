@@ -16,8 +16,8 @@ app.use("/api/*", (c, next) => bearerAuth({ token: c.env.API_TOKEN })(c as any, 
 const LOT_SELECT = `SELECT l.*, a.score, a.verdict, a.suggested_bid, a.max_bid, a.deposit, a.deposit_instalments,
   a.market_value_est, a.market_basis, a.est_total_cost, a.est_profit, a.ppm2, a.peer_median_ppm2, a.land_m2, a.built_m2,
   a.flags, a.positives, a.why, a.summary, a.needs_lawyer, a.times_listed, a.border_zone,
-  ap.id AS application_id, ap.status AS application_status
-  FROM lots l LEFT JOIN analysis a USING(id) LEFT JOIN applications ap ON ap.lot_id = l.id`;
+  ap.id AS application_id, ap.status AS application_status, (w.lot_id IS NOT NULL) AS watched
+  FROM lots l LEFT JOIN analysis a USING(id) LEFT JOIN applications ap ON ap.lot_id = l.id LEFT JOIN watchlist w ON w.lot_id = l.id`;
 
 const SORTS: Record<string, string> = {
   score: "a.score DESC", price: "l.base_value ASC", date: "l.auction_date ASC", profit: "a.est_profit DESC",
@@ -125,6 +125,49 @@ app.get("/api/cantons", async (c) => {
   return c.json(r.results);
 });
 
+app.get("/api/places", async (c) => {
+  const live = "WHERE province IS NOT NULL AND auction_date >= date('now','-5 hours')";
+  const [p, k] = await Promise.all([
+    c.env.DB.prepare(`SELECT province, NULL AS canton, COUNT(*) AS n FROM lots ${live} GROUP BY province`).all(),
+    c.env.DB.prepare(`SELECT province, canton, COUNT(*) AS n FROM lots ${live} AND canton IS NOT NULL GROUP BY province, canton`).all(),
+  ]);
+  return c.json([...p.results, ...k.results].sort((a: any, b: any) => b.n - a.n));
+});
+
+// ---- watchlist: saved lots, with what changed since they were saved
+app.get("/api/watchlist", async (c) => {
+  const saved = await c.env.DB.prepare("SELECT * FROM watchlist ORDER BY saved_at DESC").all<{ lot_id: string; saved_at: string; saved: string }>();
+  const today = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+  const out = [];
+  for (const w of saved.results) {
+    const was = JSON.parse(w.saved);
+    const live = await c.env.DB.prepare(`${LOT_SELECT} WHERE l.id = ? AND l.auction_date >= ?`).bind(w.lot_id, today).first<Record<string, any>>();
+    const changes: Record<string, unknown> = {};
+    if (!live) changes.gone = true;
+    else {
+      if (live.base_value !== was.base_value) changes.price_from = was.base_value;
+      if (live.auction_date !== was.auction_date) changes.date_from = was.auction_date;
+      if ((live.round ?? null) !== (was.round ?? null)) changes.round_from = was.round ?? null;
+    }
+    out.push({ lot_id: w.lot_id, saved_at: w.saved_at, saved: was, lot: live ? slim(live) : null, changes });
+  }
+  return c.json(out);
+});
+
+app.post("/api/watchlist", async (c) => {
+  const { lot_id } = await c.req.json<{ lot_id: string }>();
+  const lot = await c.env.DB.prepare(`${LOT_SELECT} WHERE l.id = ?`).bind(lot_id).first<Record<string, any>>();
+  if (!lot) return c.json({ error: "lot not found" }, 404);
+  await c.env.DB.prepare("INSERT OR IGNORE INTO watchlist (lot_id, saved_at, saved) VALUES (?,?,?)")
+    .bind(lot_id, new Date().toISOString(), JSON.stringify(slim(lot))).run();
+  return c.body(null, 204);
+});
+
+app.delete("/api/watchlist/:id", async (c) => {
+  await c.env.DB.prepare("DELETE FROM watchlist WHERE lot_id = ?").bind(c.req.param("id")).run();
+  return c.body(null, 204);
+});
+
 // ---- buyer profile (single user): shapes the application checklist
 const DEFAULT_PROFILE: BuyerProfile = { foreigner: false, abroad: false, has_cedula: false, has_ec_bank: false };
 
@@ -196,9 +239,10 @@ app.post("/api/applications", async (c) => {
   await c.env.DB.prepare(
     `INSERT INTO applications (id, lot_id, lot_snapshot, status, bid_amount, payment, max_bid, checklist, created_at, updated_at)
      VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(lot_id) DO NOTHING`,
-  ).bind(id, lot.id, JSON.stringify(lot), STATUSES.includes(b.status ?? "") ? b.status : "watching",
+  ).bind(id, lot.id, JSON.stringify(lot), STATUSES.includes(b.status ?? "") ? b.status : "preparing",
     b.bid_amount ?? lot.suggested_bid ?? null, payment, lot.max_bid ?? null,
     JSON.stringify(buildChecklist(lot as any, payment, await getProfile(c.env.DB))), now, now).run();
+  await c.env.DB.prepare("DELETE FROM watchlist WHERE lot_id = ?").bind(lot.id).run(); // moves from Watching to Bidding
   const row = await c.env.DB.prepare("SELECT * FROM applications WHERE lot_id = ?").bind(lot.id).first<Record<string, any>>();
   return c.json(parseApp(row!), 201);
 });

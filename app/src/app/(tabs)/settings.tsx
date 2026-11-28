@@ -105,7 +105,7 @@ export default function Settings() {
       {MODE === 'static' && (
         <Card style={{ gap: S.md, maxWidth: 640 }}>
           <Eyebrow>Your bids are stored on this device</Eyebrow>
-          <T variant="small">Bids, saved scenarios and your buyer profile stay in this browser. Export a backup now and then, or to move them to another device.</T>
+          <T variant="small">Saved lots, bid plans, saved scenarios and your buyer profile stay in this browser. Export a backup now and then, or to move them to another device.</T>
           {Platform.OS === 'web' ? (
             <Row gap={S.sm} wrap>
               <Button kind="ghost" label="Export backup" onPress={doExport} />

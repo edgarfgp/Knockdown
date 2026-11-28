@@ -7,16 +7,17 @@ import { C, F, R, S } from '@/constants/theme';
 import { BORDER_LABEL, compactUsd, photoUri, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
 import type { Lot } from '@/lib/types';
 
+import { SaveButton } from './save-button';
 import { Eyebrow, Row, Stamp, T } from './ui';
 
-export function LotCard({ lot, width }: { lot: Lot; width: number | `${number}%` }) {
+export function LotCard({ lot, width, onSaveChange }: { lot: Lot; width: number | `${number}%`; onSaveChange?: (saved: boolean) => void }) {
   const days = daysUntil(lot.auction_date);
   const urgent = days != null && days <= 7;
   const flags = lot.flags ? lot.flags.split(', ').filter(Boolean) : [];
   const discount = lot.base_pct != null && lot.base_pct < 100 ? 100 - lot.base_pct : 0;
   const [hover, setHover] = useState(false);
   return (
-    <View style={{ width }}>
+    <View style={{ width, position: 'relative' }}>
     <Link href={{ pathname: '/lot/[id]', params: { id: lot.id } }} asChild>
       <Pressable onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)} style={StyleSheet.flatten([styles.card, hover && styles.hover])}>
         <View style={styles.media}>
@@ -72,6 +73,8 @@ export function LotCard({ lot, width }: { lot: Lot; width: number | `${number}%`
         </View>
       </Pressable>
     </Link>
+    {/* outside the Link so tapping it never opens the lot */}
+    <View style={styles.save}><SaveButton lotId={lot.id} saved={!!lot.watched} onChange={onSaveChange} /></View>
     </View>
   );
 }
@@ -87,6 +90,7 @@ const styles = StyleSheet.create({
   sourceText: { fontFamily: F.mono, fontSize: 10, color: C.paper, letterSpacing: 0.8, textTransform: 'uppercase' },
   score: { backgroundColor: C.paper, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.ink },
   scoreText: { fontFamily: F.monoBold, fontSize: 13, color: C.ink },
+  save: { position: 'absolute', top: 150 - 8 - 32, right: S.sm },
   discount: { position: 'absolute', bottom: S.sm, left: S.sm, backgroundColor: C.alert, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 3 },
   discountText: { fontFamily: F.monoBold, fontSize: 12, color: C.paper },
   price: { fontFamily: F.monoBold, fontSize: 22, color: C.ink, letterSpacing: -0.6 },

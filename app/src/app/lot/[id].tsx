@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { SaveButton } from '@/components/save-button';
 import { Button, Card, Chip, ErrorBox, Eyebrow, Field, Figure, Loading, Row, Rule, Screen, Stamp, T } from '@/components/ui';
 import { C, F, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
@@ -45,6 +46,7 @@ export default function LotScreen() {
         <View style={{ alignItems: 'flex-end', gap: S.sm }}>
           <Stamp verdict={lot.verdict} size="lg" />
           {lot.score != null && <T style={{ fontFamily: F.monoBold, fontSize: 14, color: C.inkSoft }}>SCORE {Math.round(lot.score)}/100</T>}
+          {!application && <SaveButton lotId={lot.id} saved={!!lot.watched} />}
         </View>
       </View>
 
@@ -240,10 +242,10 @@ function ApplyCard({ lot, application, onChange }: { lot: Lot; application: any;
     const next = application.checklist.find((s: any) => !s.done);
     return (
       <Card style={{ gap: S.sm, borderColor: C.accent, borderWidth: 1.5 }}>
-        <Eyebrow color={C.accent}>Tracking · {application.status.replace('_', ' ')}</Eyebrow>
+        <Eyebrow color={C.accent}>Bidding · {application.status.replace('_', ' ')}</Eyebrow>
         <T variant="h2">{done}/{application.checklist.length} steps done</T>
         {next && <T>Next: <T variant="bodyMed">{next.title}</T>{next.due ? ` · ${shortDate(next.due)} (${inDays(daysUntil(next.due))})` : ''}</T>}
-        <Link href="/applications" asChild><Pressable><T style={{ fontFamily: F.bodySemi, color: C.accent, marginTop: 4 }}>Open in Bids →</T></Pressable></Link>
+        <Link href="/applications" asChild><Pressable><T style={{ fontFamily: F.bodySemi, color: C.accent, marginTop: 4 }}>Open in My lots →</T></Pressable></Link>
       </Card>
     );
   }
@@ -262,19 +264,19 @@ function ApplyCard({ lot, application, onChange }: { lot: Lot; application: any;
   };
   return (
     <Card style={{ gap: S.sm, backgroundColor: C.ink, borderColor: C.ink }}>
-      <Eyebrow color={C.paperDeep}>Thinking of bidding?</Eyebrow>
-      <T style={{ color: C.paper }}>Track this lot to get a step-by-step plan: account, documents, title check, visit, deposit and auction-day bid, with due dates from this lot’s calendar. Nothing is sent to the court or the bank.</T>
+      <Eyebrow color={C.paperDeep}>Going to bid?</Eyebrow>
+      <T style={{ color: C.paper }}>Plan a bid to get a step-by-step plan: account, documents, title check, visit, deposit and auction-day bid, with due dates from this lot’s calendar. Just interested? Use Save at the top instead. Nothing is sent to the court or the bank.</T>
       {!confirming ? (
         <Row gap={S.sm} wrap>
-          <Button kind="bid" label="Track this lot" onPress={() => setConfirming(true)} />
+          <Button kind="bid" label="Plan a bid" onPress={() => setConfirming(true)} />
         </Row>
       ) : (
         <View style={{ gap: S.sm }}>
           <T variant="bodyMed" style={{ color: C.paper }}>
-            Add to your bids{lot.suggested_bid ? ` with a planned bid of ${usd(lot.suggested_bid)}` : ''}?
+            Start a bid plan{lot.suggested_bid ? ` with a planned bid of ${usd(lot.suggested_bid)}` : ''}?
           </T>
           <Row gap={S.sm} wrap>
-            <Button kind="bid" label={lot.instalments_ok ? 'Yes, paying cash' : 'Yes, track it'} loading={busy} onPress={() => track('contado')} />
+            <Button kind="bid" label={lot.instalments_ok ? 'Yes, paying cash' : 'Yes, plan it'} loading={busy} onPress={() => track('contado')} />
             {lot.instalments_ok ? <Button kind="bid" label="Yes, in instalments" onPress={() => track('plazo')} /> : null}
             <Button kind="ghostLight" label="Cancel" onPress={() => setConfirming(false)} />
           </Row>

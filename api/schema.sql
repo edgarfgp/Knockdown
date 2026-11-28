@@ -27,6 +27,9 @@ CREATE TABLE IF NOT EXISTS applications (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_app_lot ON applications(lot_id);
 
+-- Saved lots ("Watching"). `saved` is the lot as it was when saved, to show what changed since.
+CREATE TABLE IF NOT EXISTS watchlist (lot_id TEXT PRIMARY KEY, saved_at TEXT NOT NULL, saved TEXT NOT NULL);
+
 CREATE TABLE IF NOT EXISTS scenarios (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT, filters TEXT NOT NULL, sort TEXT NOT NULL DEFAULT 'score',
   position INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL

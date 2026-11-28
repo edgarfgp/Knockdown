@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { staticBackend } from './static-backend';
 import { storage } from './storage';
-import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Scenario } from './types';
+import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Place, Scenario, WatchEntry } from './types';
 
 // No API URL at build time = static mode (GitHub Pages): data snapshot + on-device storage.
 export const MODE: 'static' | 'remote' = process.env.EXPO_PUBLIC_API_URL ? 'remote' : 'static';
@@ -58,6 +58,10 @@ const remote = {
   lot: (id: string) => req<LotDetail>(`/lots/${encodeURIComponent(id)}`),
   facets: () => req<Facets>('/facets'),
   cantons: (province: string) => req<{ canton: string; n: number }[]>(`/cantons?province=${encodeURIComponent(province)}`),
+  places: () => req<Place[]>('/places'),
+  watchlist: () => req<WatchEntry[]>('/watchlist'),
+  watch: (lot_id: string) => req<void>('/watchlist', { method: 'POST', body: JSON.stringify({ lot_id }) }),
+  unwatch: (lot_id: string) => req<void>(`/watchlist/${encodeURIComponent(lot_id)}`, { method: 'DELETE' }),
   scenarios: () => req<Scenario[]>('/scenarios'),
   createScenario: (s: { name: string; description?: string; filters: Filters; sort: string }) =>
     req<{ id: string }>('/scenarios', { method: 'POST', body: JSON.stringify(s) }),
