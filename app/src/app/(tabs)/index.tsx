@@ -178,6 +178,6 @@ function FilterRow({ label, children }: { label: string; children: React.ReactNo
 const styles = StyleSheet.create({
   mast: { flexDirection: 'row', flexWrap: 'wrap', gap: S.lg, justifyContent: 'space-between', borderBottomWidth: 3, borderBottomColor: C.ink, paddingBottom: S.lg },
   panel: { gap: S.md, backgroundColor: C.card, borderWidth: 1, borderColor: C.rule, borderRadius: R.lg, padding: S.md },
-  search: { flex: 1, fontFamily: F.body, fontSize: 15, color: C.ink, borderWidth: 1, borderColor: C.rule, borderRadius: R.sm, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: C.paper, outlineStyle: 'none' } as any,
+  search: { flex: 1, fontFamily: F.body, fontSize: 16, color: C.ink, borderWidth: 1, borderColor: C.rule, borderRadius: R.sm, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: C.paper, outlineStyle: 'none' } as any,
   filterBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: R.sm, borderWidth: 1, borderColor: C.ink },
 });

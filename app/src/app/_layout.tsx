@@ -8,10 +8,23 @@ import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
 import { C, F } from '@/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+// Web: the app scrolls inside its own ScrollView, so the page itself must never scroll. iOS Safari scrolls
+// and zooms the page to show a focused input and leaves it there after the keyboard closes, which shifts the
+// whole app up and shows blank page below. Pin the page and snap it back whenever an input loses focus.
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  const css = document.createElement('style');
+  css.textContent = `html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: ${C.paper}; }
+    body { position: fixed; inset: 0; width: 100%; } #root { height: 100%; }`;
+  document.head.appendChild(css);
+  document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) window.scrollTo(0, 0); }, 60));
+  window.visualViewport?.addEventListener('resize', () => { if ((window.visualViewport?.height ?? 0) >= window.innerHeight - 1) window.scrollTo(0, 0); });
+}
 
 const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: C.paper, card: C.paper, text: C.ink, primary: C.ink, border: C.rule } };
 

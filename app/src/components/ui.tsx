@@ -144,6 +144,6 @@ const styles = StyleSheet.create({
   stamp: { borderWidth: 1.5, borderRadius: 4, transform: [{ rotate: '-3deg' }], alignSelf: 'flex-start' },
   button: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 12, borderRadius: R.md, minHeight: 46 },
   field: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: C.rule, backgroundColor: C.card, borderRadius: R.sm, paddingHorizontal: 10 },
-  input: { flex: 1, fontFamily: F.mono, fontSize: 15, color: C.ink, paddingVertical: 10, minWidth: 40, outlineStyle: 'none' } as any,
+  input: { flex: 1, fontFamily: F.mono, fontSize: 16, color: C.ink, paddingVertical: 10, minWidth: 40, outlineStyle: 'none' } as any,
   card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.rule, borderRadius: R.lg, padding: S.lg },
 });
