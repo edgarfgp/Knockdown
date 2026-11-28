@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { Button, Card, Eyebrow, Field, Row, Screen, T } from '@/components/ui';
 import { C, F, R, S } from '@/constants/theme';
-import { api, getConfig, loadConfig, saveConfig, useApi } from '@/lib/api';
+import { api, getConfig, invalidateAll, loadConfig, MODE, saveConfig, useApi } from '@/lib/api';
+import { exportPersonalData, importPersonalData, reloadSnapshot } from '@/lib/static-backend';
 import { shortDate } from '@/lib/format';
 import type { BuyerProfile } from '@/lib/types';
 
@@ -20,6 +21,31 @@ export default function Settings() {
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const profile = useApi(() => api.profile(), 'profile');
+  const facets = useApi(() => api.facets(), 'facets');
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
+
+  const doExport = async () => {
+    const data = await exportPersonalData();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `knockdown-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setBackupMsg(`Exported ${data.applications.length} bids.`);
+  };
+  const doImport = () => {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = 'application/json';
+    input.onchange = async () => {
+      try {
+        const file = input.files?.[0]; if (!file) return;
+        await importPersonalData(JSON.parse(await file.text()));
+        invalidateAll();
+        setBackupMsg('Backup restored.');
+      } catch (e) { setBackupMsg(`Import failed: ${(e as Error).message}`); }
+    };
+    input.click();
+  };
 
   useEffect(() => { loadConfig().then((c) => { setUrl(c.url); setToken(c.token); }); }, []);
 
@@ -66,13 +92,37 @@ export default function Settings() {
         })}
       </Card>
 
-      <Card style={{ gap: S.md, maxWidth: 640 }}>
+      {MODE === 'static' && (
+        <Card style={{ gap: S.md, maxWidth: 640 }}>
+          <Eyebrow>Data</Eyebrow>
+          <T>
+            {facets.data?.last_sync ? `${facets.data.last_sync.lots.toLocaleString('en-US')} lots, updated ${shortDate(facets.data.last_sync.updated_at)}.` : 'Loading…'} The board refreshes every morning from the court, BIESS and CFN portals.
+          </T>
+          <Row><Button kind="ghost" label="Reload data" onPress={() => { reloadSnapshot(); invalidateAll(); }} /></Row>
+        </Card>
+      )}
+
+      {MODE === 'static' && (
+        <Card style={{ gap: S.md, maxWidth: 640 }}>
+          <Eyebrow>Your bids are stored on this device</Eyebrow>
+          <T variant="small">Bids, saved scenarios and your buyer profile stay in this browser. Export a backup now and then, or to move them to another device.</T>
+          {Platform.OS === 'web' ? (
+            <Row gap={S.sm} wrap>
+              <Button kind="ghost" label="Export backup" onPress={doExport} />
+              <Button kind="ghost" label="Import backup" onPress={doImport} />
+            </Row>
+          ) : <T variant="small">Backup export is available on the web version.</T>}
+          {backupMsg && <T style={{ color: backupMsg.includes('failed') ? C.alert : C.bid }}>{backupMsg}</T>}
+        </Card>
+      )}
+
+      {MODE === 'remote' && <Card style={{ gap: S.md, maxWidth: 640 }}>
         <Eyebrow>Connection</Eyebrow>
         <Field label="API address" value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} placeholder="https://knockdown-api.<you>.workers.dev" />
         <Field label="API token" value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} secureTextEntry />
         <Row><Button label="Save & test" onPress={save} loading={busy} /></Row>
         {status && <T style={{ color: status.startsWith('Failed') ? C.alert : C.bid }}>{status}</T>}
-      </Card>
+      </Card>}
 
       <Card style={{ gap: S.sm, maxWidth: 640, borderRadius: R.lg }}>
         <Eyebrow>About the numbers</Eyebrow>

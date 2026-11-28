@@ -1,0 +1,247 @@
+// Serverless backend for GitHub Pages: auction data comes from a daily JSON snapshot,
+// and everything personal (bids, saved scenarios, buyer profile) lives on this device.
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+
+import { buildChecklist } from './checklists';
+import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Scenario } from './types';
+
+const DATA_URL = Platform.OS === 'web'
+  ? `${process.env.EXPO_BASE_URL ?? ''}/data`
+  : process.env.EXPO_PUBLIC_DATA_URL ?? 'https://edgarfgp.github.io/Knockdown/data';
+
+const KEYS = { apps: 'kd.applications', scenarios: 'kd.scenarios', profile: 'kd.profile' };
+
+export const DEFAULT_SCENARIOS: Omit<Scenario, 'count'>[] = [
+  { id: 'best', name: 'Best deals', description: 'Worth bidding on, highest score first', filters: { verdict: 'BID' }, sort: 'score' },
+  { id: 'flip', name: 'Quick flip under $40k', description: 'Houses and flats worth bidding on, no red flags, under $40k', filters: { verdict: 'BID', type_group: 'built', max_price: 40000, no_flags: true }, sort: 'profit' },
+  { id: 'discount', name: 'Biggest discounts', description: 'Base price well below appraisal (re-auctions, BIESS later rounds)', filters: { max_base_pct: 80 }, sort: 'discount' },
+  { id: 'cheap', name: 'Cheapest properties', description: 'Real estate sorted by minimum bid', filters: { exclude_vehicles: true }, sort: 'price' },
+  { id: 'land', name: 'Land banking', description: 'Urban and rural land worth bidding on', filters: { verdict: 'BID', type_group: 'land' }, sort: 'score' },
+  { id: 'loja', name: 'Loja', description: 'Everything in Loja province', filters: { province: 'LOJA' }, sort: 'score' },
+  { id: 'soon', name: 'Closing in 14 days', description: 'Worth bidding on with the auction in the next two weeks', filters: { verdict: 'BID', days: 14 }, sort: 'date' },
+];
+export const BUILT_IN_SCENARIOS = new Set(DEFAULT_SCENARIOS.map((s) => s.id));
+const DEFAULT_PROFILE: BuyerProfile = { foreigner: false, abroad: false, has_cedula: false, has_ec_bank: false };
+
+// ---------- local persistence
+async function read<T>(key: string, fallback: T): Promise<T> {
+  try { const v = await AsyncStorage.getItem(key); return v ? (JSON.parse(v) as T) : fallback; } catch { return fallback; }
+}
+async function write(key: string, value: unknown) { await AsyncStorage.setItem(key, JSON.stringify(value)); }
+
+// ---------- data snapshot
+let cache: Promise<{ lots: Lot[]; meta: { updated_at: string; lots: number } | null }> | null = null;
+function snapshot() {
+  if (!cache) {
+    cache = (async () => {
+      const [lots, meta] = await Promise.all([
+        fetch(`${DATA_URL}/lots.json`).then((r) => { if (!r.ok) throw new Error(`Data not available (${r.status})`); return r.json(); }),
+        fetch(`${DATA_URL}/meta.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ]);
+      return { lots: lots as Lot[], meta };
+    })().catch((e) => { cache = null; throw e; });
+  }
+  return cache;
+}
+export const reloadSnapshot = () => { cache = null; };
+
+const todayEc = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+const plusDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const open = (l: Lot, today: string) => l.auction_date >= today && (!l.doc_deadline || l.doc_deadline >= today);
+
+function matches(l: Lot, f: Filters, today: string) {
+  if (!open(l, today)) return false;
+  if (f.q) {
+    const q = f.q.toLowerCase();
+    if (![l.description, l.code, l.canton, l.parish, l.address].some((v) => v && v.toLowerCase().includes(q))) return false;
+  }
+  if (f.source && l.source !== f.source) return false;
+  if (f.province && l.province !== f.province) return false;
+  if (f.canton && l.canton !== f.canton) return false;
+  if (f.type_group && l.type_group !== f.type_group) return false;
+  if (f.verdict === 'BID' ? !(l.verdict ?? '').startsWith('BID') : f.verdict && l.verdict !== f.verdict) return false;
+  if (f.min_price != null && (l.base_value ?? 0) < f.min_price) return false;
+  if (f.max_price != null && (l.base_value ?? Infinity) > f.max_price) return false;
+  if (f.max_base_pct != null && (l.base_pct ?? 100) > f.max_base_pct) return false;
+  if (f.min_score != null && (l.score ?? 0) < f.min_score) return false;
+  if (f.days != null && l.auction_date > plusDays(today, f.days)) return false;
+  if (f.no_flags && l.flags) return false;
+  if (f.instalments && l.instalments_ok !== 1) return false;
+  if (f.exclude_vehicles && l.type_group === 'vehicle') return false;
+  if (f.foreign_ok && l.border_zone === 'rural') return false;
+  return true;
+}
+
+const desc = (k: keyof Lot) => (a: Lot, b: Lot) => ((b[k] as number) ?? -Infinity) - ((a[k] as number) ?? -Infinity);
+const asc = (k: keyof Lot) => (a: Lot, b: Lot) => ((a[k] as number) ?? Infinity) - ((b[k] as number) ?? Infinity);
+const SORTS: Record<string, (a: Lot, b: Lot) => number> = {
+  score: desc('score'), price: asc('base_value'), profit: desc('est_profit'), ppm2: asc('ppm2'),
+  date: (a, b) => a.auction_date.localeCompare(b.auction_date),
+  discount: (a, b) => (a.base_pct ?? 100) - (b.base_pct ?? 100) || (b.score ?? 0) - (a.score ?? 0),
+  newest: (a, b) => (b.first_seen ?? '').localeCompare(a.first_seen ?? '') || (b.score ?? 0) - (a.score ?? 0),
+};
+
+async function withApps(lots: Lot[]) {
+  const apps = await read<Application[]>(KEYS.apps, []);
+  const byLot = new Map(apps.map((a) => [a.lot_id, a]));
+  return lots.map((l) => {
+    const { description, ...rest } = l;
+    const a = byLot.get(l.id);
+    return { ...rest, excerpt: description ? description.slice(0, 180) : null, application_id: a?.id ?? null, application_status: a?.status ?? null } as Lot;
+  });
+}
+
+function countFor(lots: Lot[], f: Filters, today: string) { return lots.filter((l) => matches(l, f, today)).length; }
+
+const uid = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
+export const staticBackend = {
+  health: async () => ({ ok: true }),
+
+  async lots(f: Filters & { sort?: string; limit?: number; offset?: number }) {
+    const { lots } = await snapshot();
+    const today = todayEc();
+    const all = lots.filter((l) => matches(l, f, today)).sort(SORTS[f.sort ?? 'score'] ?? SORTS.score);
+    const off = f.offset ?? 0;
+    return { total: all.length, items: await withApps(all.slice(off, off + (f.limit ?? 50))) };
+  },
+
+  async lot(id: string): Promise<LotDetail> {
+    const { lots } = await snapshot();
+    const lot = lots.find((l) => l.id === id);
+    if (!lot) throw new Error('Lot not found (it may have been auctioned already)');
+    const today = todayEc();
+    const comps = lots
+      .filter((l) => l.id !== id && open(l, today) && l.type_group === lot.type_group && l.province === lot.province)
+      .sort((a, b) => Number(b.canton === lot.canton) - Number(a.canton === lot.canton) || Math.abs((a.base_value ?? 0) - (lot.base_value ?? 0)) - Math.abs((b.base_value ?? 0) - (lot.base_value ?? 0)))
+      .slice(0, 8);
+    const area = lots.filter((l) => l.type_group === lot.type_group && l.province === lot.province && l.canton === lot.canton);
+    const withPpm2 = area.filter((l) => l.ppm2 != null).map((l) => l.ppm2 as number);
+    const apps = await read<Application[]>(KEYS.apps, []);
+    const application = apps.find((a) => a.lot_id === id) ?? null;
+    return {
+      lot: { ...lot, application_id: application?.id ?? null, application_status: application?.status ?? null },
+      comparables: await withApps(comps),
+      area_stats: {
+        n: area.length,
+        avg_ppm2: withPpm2.length ? withPpm2.reduce((s, v) => s + v, 0) / withPpm2.length : null,
+        min_ppm2: withPpm2.length ? Math.min(...withPpm2) : null,
+        max_ppm2: withPpm2.length ? Math.max(...withPpm2) : null,
+        avg_base_pct: area.length ? area.reduce((s, l) => s + (l.base_pct ?? 100), 0) / area.length : null,
+      },
+      application,
+    };
+  },
+
+  async facets(): Promise<Facets> {
+    const { lots, meta } = await snapshot();
+    const today = todayEc();
+    const live = lots.filter((l) => l.auction_date >= today);
+    const group = (key: (l: Lot) => string) => {
+      const m = new Map<string, { l: Lot; n: number }>();
+      live.forEach((l) => { const k = key(l); const e = m.get(k); if (e) e.n++; else m.set(k, { l, n: 1 }); });
+      return [...m.values()];
+    };
+    return {
+      sources: group((l) => `${l.source}|${l.institution}`).map(({ l, n }) => ({ source: l.source, institution: l.institution, n })).sort((a, b) => b.n - a.n),
+      provinces: group((l) => l.province ?? '').map(({ l, n }) => ({ province: l.province ?? '', n })).sort((a, b) => a.province.localeCompare(b.province)),
+      types: group((l) => l.type_group).map(({ l, n }) => ({ type_group: l.type_group, n })).sort((a, b) => b.n - a.n),
+      last_sync: meta,
+    };
+  },
+
+  async cantons(province: string) {
+    const { lots } = await snapshot();
+    const today = todayEc();
+    const m = new Map<string, number>();
+    lots.filter((l) => l.province === province && l.auction_date >= today).forEach((l) => m.set(l.canton ?? '', (m.get(l.canton ?? '') ?? 0) + 1));
+    return [...m.entries()].map(([canton, n]) => ({ canton, n })).sort((a, b) => a.canton.localeCompare(b.canton));
+  },
+
+  async scenarios(): Promise<Scenario[]> {
+    const { lots } = await snapshot();
+    const today = todayEc();
+    const custom = await read<Omit<Scenario, 'count'>[]>(KEYS.scenarios, []);
+    return [...DEFAULT_SCENARIOS, ...custom].map((s) => ({ ...s, count: countFor(lots, s.filters, today) }));
+  },
+  async createScenario(s: { name: string; description?: string; filters: Filters; sort: string }) {
+    const custom = await read<Omit<Scenario, 'count'>[]>(KEYS.scenarios, []);
+    const id = uid();
+    await write(KEYS.scenarios, [...custom, { id, name: s.name, description: s.description ?? null, filters: s.filters, sort: s.sort }]);
+    return { id };
+  },
+  async deleteScenario(id: string) {
+    const custom = await read<Omit<Scenario, 'count'>[]>(KEYS.scenarios, []);
+    await write(KEYS.scenarios, custom.filter((s) => s.id !== id));
+  },
+
+  async applications() {
+    const apps = await read<Application[]>(KEYS.apps, []);
+    const { lots } = await snapshot().catch(() => ({ lots: [] as Lot[] }));
+    const byId = new Map(lots.map((l) => [l.id, l]));
+    return apps.map((a) => ({ ...a, score: byId.get(a.lot_id)?.score ?? null, live_auction_date: byId.get(a.lot_id)?.auction_date ?? null }))
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  },
+  async apply(lot_id: string, payment: 'contado' | 'plazo', bid_amount?: number): Promise<Application> {
+    const apps = await read<Application[]>(KEYS.apps, []);
+    const existing = apps.find((a) => a.lot_id === lot_id);
+    if (existing) return existing;
+    const { lots } = await snapshot();
+    const lot = lots.find((l) => l.id === lot_id);
+    if (!lot) throw new Error('Lot not found');
+    const today = todayEc();
+    if (!open(lot, today)) throw new Error('Registration for this auction has closed');
+    const now = new Date().toISOString();
+    const app: Application = {
+      id: uid(), lot_id, lot_snapshot: lot, status: 'watching', bid_amount: bid_amount ?? lot.suggested_bid ?? null,
+      payment, max_bid: lot.max_bid ?? null, checklist: buildChecklist(lot, payment, await this.profile()), notes: null,
+      outcome_price: null, created_at: now, updated_at: now,
+    };
+    await write(KEYS.apps, [app, ...apps]);
+    return app;
+  },
+  async updateApplication(id: string, b: Record<string, any>): Promise<Application> {
+    const apps = await read<Application[]>(KEYS.apps, []);
+    const cur = apps.find((a) => a.id === id);
+    if (!cur) throw new Error('Application not found');
+    let checklist = b.checklist ?? cur.checklist;
+    if (b.toggle) checklist = checklist.map((s: any) => (s.key === b.toggle ? { ...s, done: !s.done } : s));
+    if (b.payment && b.payment !== cur.payment) {
+      const done = new Set(checklist.filter((s: any) => s.done).map((s: any) => s.key));
+      checklist = buildChecklist(cur.lot_snapshot, b.payment, await this.profile()).map((s) => ({ ...s, done: done.has(s.key) }));
+    }
+    const next: Application = {
+      ...cur, checklist, status: b.status ?? cur.status, payment: b.payment ?? cur.payment,
+      bid_amount: 'bid_amount' in b ? b.bid_amount : cur.bid_amount, notes: b.notes ?? cur.notes,
+      outcome_price: b.outcome_price ?? cur.outcome_price, updated_at: new Date().toISOString(),
+    };
+    await write(KEYS.apps, apps.map((a) => (a.id === id ? next : a)));
+    return next;
+  },
+  async deleteApplication(id: string) {
+    const apps = await read<Application[]>(KEYS.apps, []);
+    await write(KEYS.apps, apps.filter((a) => a.id !== id));
+  },
+
+  profile: () => read<BuyerProfile>(KEYS.profile, DEFAULT_PROFILE).then((p) => ({ ...DEFAULT_PROFILE, ...p })),
+  async saveProfile(p: Partial<BuyerProfile>) {
+    const next = { ...(await this.profile()), ...p };
+    await write(KEYS.profile, next);
+    return next;
+  },
+};
+
+/** Backup of everything personal: bids, custom scenarios, profile. */
+export async function exportPersonalData() {
+  return {
+    version: 1, exported_at: new Date().toISOString(),
+    applications: await read(KEYS.apps, []), scenarios: await read(KEYS.scenarios, []), profile: await read(KEYS.profile, DEFAULT_PROFILE),
+  };
+}
+export async function importPersonalData(d: any) {
+  if (!d || d.version !== 1) throw new Error('Not a Knockdown backup file');
+  await write(KEYS.apps, d.applications ?? []);
+  await write(KEYS.scenarios, d.scenarios ?? []);
+  await write(KEYS.profile, d.profile ?? DEFAULT_PROFILE);
+}

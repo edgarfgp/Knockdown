@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { staticBackend } from './static-backend';
 import { storage } from './storage';
 import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Scenario } from './types';
 
-const DEFAULT_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://127.0.0.1:8787';
+// No API URL at build time = static mode (GitHub Pages): data snapshot + on-device storage.
+export const MODE: 'static' | 'remote' = process.env.EXPO_PUBLIC_API_URL ? 'remote' : 'static';
+const DEFAULT_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
 let config = { url: DEFAULT_URL, token: process.env.EXPO_PUBLIC_API_TOKEN ?? '' };
 let loaded = false;
 const listeners = new Set<() => void>();
@@ -48,7 +51,7 @@ export function toQuery(f: Filters & { sort?: string; limit?: number; offset?: n
   return p.toString();
 }
 
-export const api = {
+const remote = {
   health: () => req<{ ok: boolean }>('/health'),
   lots: (f: Filters & { sort?: string; limit?: number; offset?: number }) =>
     req<{ total: number; items: Lot[] }>(`/lots?${toQuery(f)}`),
@@ -68,6 +71,11 @@ export const api = {
   profile: () => req<BuyerProfile>('/profile'),
   saveProfile: (p: Partial<BuyerProfile>) => req<BuyerProfile>('/profile', { method: 'PUT', body: JSON.stringify(p) }),
 };
+
+export const api: typeof remote = MODE === 'static' ? (staticBackend as unknown as typeof remote) : remote;
+
+/** Notify mounted useApi hooks to refetch (after imports or local writes). */
+export const invalidateAll = () => listeners.forEach((l) => l());
 
 /** Minimal data hook: loading/error/refetch. Re-runs when `key` changes or the API config is saved. */
 export function useApi<T>(fn: () => Promise<T>, key: string) {

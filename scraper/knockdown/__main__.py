@@ -33,6 +33,7 @@ def main():
     ap.add_argument("--from", dest="dfrom")
     ap.add_argument("--to", dest="dto", default="2099-12-31")
     ap.add_argument("--out", default="deals")
+    ap.add_argument("--json-dir", default="../app/public/data", help="static data for the web app (GitHub Pages)")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s", datefmt="%H:%M:%S")
     log = logging.getLogger("knockdown")
@@ -99,6 +100,8 @@ def main():
     if "export" in stages:
         n = export_d1(con, {l["id"] for l in lots}, "d1.sql")
         log.info("export: %d lots -> d1.sql", n)
+        n = export_json(con, {l["id"] for l in lots}, a.json_dir)
+        log.info("export: %d lots -> %s/lots.json", n, a.json_dir)
 
 
 def _sql(v):
@@ -123,6 +126,25 @@ def export_d1(con, ids: set[str], path: str) -> int:
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines))
     return len(ids)
+
+
+def export_json(con, ids: set[str], out_dir: str) -> int:
+    """Static snapshot for the web app: one row per upcoming lot, lot columns + analysis columns."""
+    import os
+    os.makedirs(out_dir, exist_ok=True)
+    a_cols = [c[1] for c in con.execute("PRAGMA table_info(analysis)") if c[1] not in ("id", "computed_at")]
+    rows = []
+    q = f"SELECT l.*, {', '.join('a.' + c for c in a_cols)} FROM lots l JOIN analysis a USING(id)"
+    for r in con.execute(q):
+        if r["id"] in ids:
+            d = {k: r[k] for k in r.keys() if r[k] is not None and k not in ("first_seen", "last_seen")}
+            d["first_seen"] = r["first_seen"]
+            rows.append(d)
+    with open(os.path.join(out_dir, "lots.json"), "w", encoding="utf-8") as fh:
+        json.dump(rows, fh, ensure_ascii=False, separators=(",", ":"))
+    with open(os.path.join(out_dir, "meta.json"), "w", encoding="utf-8") as fh:
+        json.dump({"updated_at": db.now(), "lots": len(rows)}, fh)
+    return len(rows)
 
 
 if __name__ == "__main__":

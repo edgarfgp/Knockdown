@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { bearerAuth } from "hono/bearer-auth";
-import { buildChecklist, type BuyerProfile, type Step } from "./checklists";
+import { buildChecklist, type BuyerProfile, type Step } from "../../app/src/lib/checklists";
 
 type Env = { DB: D1Database; API_TOKEN: string; ALLOWED_ORIGIN: string };
 const app = new Hono<{ Bindings: Env }>();

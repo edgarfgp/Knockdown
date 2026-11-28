@@ -4,10 +4,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Empty, ErrorBox, Eyebrow, Loading, Row, Screen, T } from '@/components/ui';
 import { C, F, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
+import { BUILT_IN_SCENARIOS as BUILT_IN } from '@/lib/static-backend';
 import { title, TYPE_LABEL } from '@/lib/format';
 import type { Filters } from '@/lib/types';
 
-const BUILT_IN = new Set(['best', 'flip', 'discount', 'cheap', 'land', 'loja', 'soon']);
 const SORT_LABEL: Record<string, string> = { score: 'best score', profit: 'upside', discount: 'discount', price: 'cheapest', date: 'soonest', newest: 'newest', ppm2: '$/m²' };
 
 function describe(f: Filters) {

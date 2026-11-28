@@ -61,30 +61,29 @@ desktop, wrap the web export with Tauri as planned for Slurp.
 
 These are estimates from published appraisals. Check the property, title and real asking prices before you deposit.
 
-## Setup (one time)
+## Hosting (GitHub Pages, no server)
 
-1. **Cloudflare**
-   ```bash
-   cd api && npm ci
-   npx wrangler d1 create knockdown          # put the database_id in wrangler.toml
-   npm run db:schema:remote
-   npx wrangler secret put API_TOKEN       # any long random string; the app uses it
-   npm run deploy                          # -> https://knockdown-api.<account>.workers.dev
-   npx wrangler pages project create knockdown
-   ```
-2. **GitHub secrets**: `CLOUDFLARE_API_TOKEN` (D1 + Workers + Pages edit), `CLOUDFLARE_ACCOUNT_ID`. Optional:
-   `ANTHROPIC_API_KEY` (Claude reads each appraisal: areas, risks, a 0 to 10 judgement and a summary) and `NTFY_TOPIC`
-   (phone push of the daily digest via the ntfy app). Repo variable: `API_URL` = your Worker URL.
-3. **Expo**: `cd app && npx eas-cli@latest init` while logged in to the same Expo account as Slurp. This writes
-   `owner` and `extra.eas.projectId` into app.json.
-4. Open the web app, go to **Settings**, and paste the API URL and token.
+Live at **https://edgarfgp.github.io/Knockdown/**.
+
+`.github/workflows/pages.yml` runs every morning at 05:17 Ecuador time and on every push to `main`:
+1. **scrape** (scheduled or manual runs only): scrape all sources, analyse, write `app/public/data/lots.json`, commit the data.
+2. **deploy**: `expo export` for web with base path `/Knockdown`, add a `404.html` SPA fallback, publish to Pages.
+
+The web app is fully static. Auction data comes from `data/lots.json`, and your bids, saved scenarios and buyer profile
+are stored in the browser. Use **Settings → Export backup** to keep a copy or move them to another device.
+
+One-time setup: **Settings → Pages → Source: GitHub Actions**. Optional secrets: `ANTHROPIC_API_KEY` (Claude reads each
+appraisal) and `NTFY_TOPIC` (phone push of the daily digest).
+
+### Later: Cloudflare backend
+`api/` is a Cloudflare Worker + D1 with the same endpoints, plus bids synced across devices. Build the app with
+`EXPO_PUBLIC_API_URL` set and it switches from static mode to the API.
 
 ## Run locally
 
 ```bash
 cd scraper && python -m knockdown daily            # scrape everything (~25 min), writes remates.db + d1.sql + digest.md
-cd api && echo 'API_TOKEN=dev-token' > .dev.vars && npm run db:schema:local && npm run db:sync:local && npm run dev
-cd app && EXPO_PUBLIC_API_URL=http://127.0.0.1:8787 EXPO_PUBLIC_API_TOKEN=dev-token npx expo start --web
+cd app && npx expo start --web                  # static mode, reads app/public/data/lots.json
 ```
 
 Scraper stages run on their own too: `listings`, `details`, `enrich [--llm]`, `analyze`, `report`, `export`, plus
