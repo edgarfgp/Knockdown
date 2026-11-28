@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Remates",
-    "slug": "remates-ecuador",
+    "name": "Knockdown",
+    "slug": "knockdown",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "remates",
+    "scheme": "knockdown",
     "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "ec.remates.app"
+      "bundleIdentifier": "app.knockdown"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "ec.remates.app"
+      "package": "app.knockdown"
     },
     "web": {
       "output": "single",

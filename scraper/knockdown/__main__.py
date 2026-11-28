@@ -1,4 +1,4 @@
-"""CLI: python -m remates daily
+"""CLI: python -m knockdown daily
 
 Stages (each incremental and safe to re-run):
   listings  every lot from every source (judicial, BIESS, CFN/Banco del Pacífico/BanEcuador)
@@ -15,7 +15,7 @@ import json
 import logging
 from datetime import date, timedelta
 
-from . import bid, db, enrich, report, score, scrape
+from . import bid, border, db, enrich, report, score, scrape
 from .sources import biess, cfn
 
 SOURCES = {"judicial", "biess", "cfn"}
@@ -23,7 +23,7 @@ STAGES = ["listings", "details", "enrich", "analyze", "report", "export"]
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="remates")
+    ap = argparse.ArgumentParser(prog="knockdown")
     ap.add_argument("stage", choices=STAGES + ["daily"])
     ap.add_argument("--db", default="remates.db")
     ap.add_argument("--sources", default=",".join(sorted(SOURCES)))
@@ -35,7 +35,7 @@ def main():
     ap.add_argument("--out", default="deals")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s", datefmt="%H:%M:%S")
-    log = logging.getLogger("remates")
+    log = logging.getLogger("knockdown")
     today = date.today().isoformat()
     a.dfrom = a.dfrom or today
     stages = STAGES if a.stage == "daily" else [a.stage]
@@ -82,12 +82,14 @@ def main():
         lots = score.score_all(db.all_lots(con), db.prior_rounds(con))  # peers use every lot ever seen
         lots = [l for l in lots if l["auction_date"] and a.dfrom <= l["auction_date"] <= a.dto]
         bid.apply(lots)
+        for l in lots:
+            l["border_zone"] = border.border_zone(l)
         db.save_analysis(con, lots)
         log.info("analyze: %d upcoming lots", len(lots))
 
     if "report" in stages:
         report.write_csv(lots, f"{a.out}.csv")
-        report.write_html(lots, f"{a.out}.html", f"Remates Ecuador: upcoming auctions from {a.dfrom}")
+        report.write_html(lots, f"{a.out}.html", f"Knockdown: upcoming auctions from {a.dfrom}")
         new = {r[0] for r in con.execute("SELECT id FROM lots WHERE substr(first_seen,1,10) >= ?",
                                          ((date.today() - timedelta(days=1)).isoformat(),))}
         report.write_digest(lots, "digest.md", today, {i.split(":", 1)[1] for i in new},

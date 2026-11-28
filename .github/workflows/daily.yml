@@ -29,7 +29,7 @@ jobs:
       - name: Scrape, enrich, analyze, report, export
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # optional: Claude extraction
-        run: python -m remates daily --concurrency 4
+        run: python -m knockdown daily --concurrency 4
 
       - name: Sync to Cloudflare D1
         working-directory: api
@@ -38,13 +38,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npm ci
-          npx wrangler d1 execute remates --remote --file=schema.sql
-          npx wrangler d1 execute remates --remote --file=../scraper/d1.sql
+          npx wrangler d1 execute knockdown --remote --file=schema.sql
+          npx wrangler d1 execute knockdown --remote --file=../scraper/d1.sql
 
       - name: Commit database and digest
         run: |
-          git config user.name "remates-bot"
-          git config user.email "remates-bot@users.noreply.github.com"
+          git config user.name "knockdown-bot"
+          git config user.email "knockdown-bot@users.noreply.github.com"
           git add remates.db digest.md deals.csv
           git diff --cached --quiet || git commit -m "Daily update $(date +%F)"
           git push
@@ -52,4 +52,4 @@ jobs:
       - name: Phone notification (ntfy)
         if: ${{ env.NTFY_TOPIC != '' }}
         run: |
-          head -c 3500 digest.md | curl -s -H "Title: Remates: daily digest" -H "Markdown: yes" --data-binary @- "https://ntfy.sh/$NTFY_TOPIC"
+          head -c 3500 digest.md | curl -s -H "Title: Knockdown: daily digest" -H "Markdown: yes" --data-binary @- "https://ntfy.sh/$NTFY_TOPIC"

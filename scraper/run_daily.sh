@@ -8,7 +8,7 @@ if [ ! -x /usr/bin/google-chrome ] && ! ls ~/.cache/ms-playwright/chromium-* >/d
   python3 -m playwright install chromium
 fi
 
-python3 -m remates daily --concurrency 5
+python3 -m knockdown daily --concurrency 5
 
 git add remates.db digest.md deals.csv
 if ! git diff --cached --quiet; then

@@ -1,4 +1,4 @@
-// Client-side mirror of scraper/remates/bid.py so you can stress-test a lot with your own assumptions.
+// Client-side mirror of scraper/knockdown/bid.py so you can stress-test a lot with your own assumptions.
 
 export type BidInputs = {
   legalMin: number;        // portal minimum (100% of appraisal in 1st/2nd auction, lower afterwards)

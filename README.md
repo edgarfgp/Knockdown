@@ -1,6 +1,6 @@
-# Remates Ecuador
+# Knockdown.
 
-A personal investment tool for Ecuador's property auctions. It scrapes every auction daily, scores each lot,
+Property auctions in Ecuador, ranked and ready to bid. A personal investment tool for court, BIESS and bank auctions. It scrapes every auction daily, scores each lot,
 calculates the bid to place, and walks you through applying for it.
 
 ```
@@ -31,6 +31,11 @@ Not yet covered: **SRI** times out from cloud IPs (it may geo-block). **Inmobili
   eviction costs, premium and payment type. A **rental view** shows net yield and payback.
 - **Scenarios**: saved filter lenses (best deals, quick flip under $40k, biggest discounts, cheapest, land banking,
   Loja, closing in 14 days). Save your own from the board.
+- **Border zones**: lots in cantons that reach into the 20 km border security zone are flagged. Foreigners can only buy
+  urban property there, with prior authorization from the security ministry, and are barred from rural land.
+  "Foreigner can buy" on the board hides the barred ones.
+- **Buyer profile** (Settings): foreigner, abroad, has a cédula, has an Ecuadorian bank account. It adds the right steps
+  to every new bid: power of attorney, ID for the deed, a local bank account for deposits, and the border authorization.
 - **Bids**: guided applications. "Track & apply" builds a source-specific checklist with due dates taken from the lot:
   portal account, qualification, appraisal report, title/lien check, visit, predial taxes, 10%/15% deposit, auction-day
   bid, hearing, balance. It also tracks status (watching → won/lost), your bid, cash or instalments, and the total
@@ -41,7 +46,7 @@ desktop, wrap the web export with Tauri as planned for Slurp.
 
 ## How the numbers work
 
-`scraper/remates/score.py` and `bid.py` (mirrored client-side in `app/src/lib/bid.ts`):
+`scraper/knockdown/score.py` and `bid.py` (mirrored client-side in `app/src/lib/bid.ts`):
 
 - **Score (0 to 100)**: discount vs appraisal, $/m² vs comparable lots (same type, canton, then province, then
   national), asset type, positives, re-listed (unsold before), minus penalties for partial shares, invasion, occupation,
@@ -61,11 +66,11 @@ These are estimates from published appraisals. Check the property, title and rea
 1. **Cloudflare**
    ```bash
    cd api && npm ci
-   npx wrangler d1 create remates          # put the database_id in wrangler.toml
+   npx wrangler d1 create knockdown          # put the database_id in wrangler.toml
    npm run db:schema:remote
    npx wrangler secret put API_TOKEN       # any long random string; the app uses it
-   npm run deploy                          # -> https://remates-api.<account>.workers.dev
-   npx wrangler pages project create remates
+   npm run deploy                          # -> https://knockdown-api.<account>.workers.dev
+   npx wrangler pages project create knockdown
    ```
 2. **GitHub secrets**: `CLOUDFLARE_API_TOKEN` (D1 + Workers + Pages edit), `CLOUDFLARE_ACCOUNT_ID`. Optional:
    `ANTHROPIC_API_KEY` (Claude reads each appraisal: areas, risks, a 0 to 10 judgement and a summary) and `NTFY_TOPIC`
@@ -77,7 +82,7 @@ These are estimates from published appraisals. Check the property, title and rea
 ## Run locally
 
 ```bash
-cd scraper && python -m remates daily            # scrape everything (~25 min), writes remates.db + d1.sql + digest.md
+cd scraper && python -m knockdown daily            # scrape everything (~25 min), writes remates.db + d1.sql + digest.md
 cd api && echo 'API_TOKEN=dev-token' > .dev.vars && npm run db:schema:local && npm run db:sync:local && npm run dev
 cd app && EXPO_PUBLIC_API_URL=http://127.0.0.1:8787 EXPO_PUBLIC_API_TOKEN=dev-token npx expo start --web
 ```

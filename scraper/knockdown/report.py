@@ -92,7 +92,7 @@ def write_digest(lots, path, today, new_codes, horizon_end, n=10):
     props = [l for l in lots if l["auction_date"] >= today and "terrestre" not in (l["type"] or "").lower()
              and "moto" not in (l["type"] or "").lower()]
     cheapest = sorted(props, key=lambda l: l["legal_min_bid"] or 9e12)[:n]
-    out = [f"# Remates judiciales: daily digest {today}", "",
+    out = [f"# Knockdown: daily digest {today}", "",
            f"{len(lots)} upcoming lots tracked, {len(new)} new today, {len(bids)} worth bidding on.", ""]
     sections = [(f"Best deals, next auctions (to {horizon_end})", soon[:n]),
                 ("Best deals, all upcoming", bids[:n]),

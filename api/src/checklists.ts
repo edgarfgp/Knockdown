@@ -5,7 +5,10 @@ export type Step = { key: string; title: string; detail: string; due: string | n
 type Lot = {
   source: string; auction_date: string | null; doc_deadline: string | null; visit_date: string | null;
   hearing_date: string | null; bids_end: string | null; source_url: string | null; code: string;
+  border_zone?: string | null;
 };
+
+export type BuyerProfile = { foreigner: boolean; abroad: boolean; has_cedula: boolean; has_ec_bank: boolean };
 
 const minus = (iso: string | null, days: number) => {
   if (!iso) return null;
@@ -18,7 +21,32 @@ const JUDICIAL_PORTAL = "https://remates.funcionjudicial.gob.ec/rematesjudiciale
 const BIESS_PORTAL = "https://rematevirtual.biess.fin.ec/remates_web/web/portal_view.jsf";
 const CFN_PORTAL = "https://remates.cfn.fin.ec/cfn-application-portal-remate-web/";
 
-export function buildChecklist(lot: Lot, payment: "contado" | "plazo"): Step[] {
+/** Steps a foreign or overseas buyer needs before the normal flow. Placed first: they take the longest. */
+function buyerSteps(lot: Lot, p: BuyerProfile): Step[] {
+  const out: Step[] = [];
+  if (p.abroad) {
+    out.push({ key: "poa", title: "Give a local representative power of attorney", detail: "If you won't be in Ecuador for the deposit, auction day and deed signing, grant a poder especial to a lawyer or relative. Sign it at an Ecuadorian consulate, or before a notary with an apostille, and name the lot or allow auction purchases explicitly.", due: minus(lot.auction_date, 30), done: false });
+  }
+  if (p.foreigner && !p.has_cedula) {
+    out.push({ key: "id", title: "Sort out your ID for the deed", detail: "Registries and notaries usually ask for an Ecuadorian cédula; a passport works in some offices. Check with a lawyer which one this court or institution will accept for the adjudication and the deed.", due: minus(lot.auction_date, 30), done: false });
+  }
+  if (!p.has_ec_bank) {
+    out.push({ key: "bank", title: "Open or line up an Ecuadorian bank account", detail: "Deposits are paid by local transfer or at a bank window, and on the judicial portal every transfer for a bid must come from the same account. A foreign card or wire usually won't work in time.", due: minus(lot.auction_date, 21), done: false });
+  }
+  if (p.foreigner && lot.border_zone) {
+    out.push(lot.border_zone === "rural"
+      ? { key: "border", title: "Border zone: foreigners usually can't buy this", detail: "This canton reaches into the 20 km border security zone and the lot looks rural. Foreigners are barred there except inside urban areas. Confirm with the Registro de la Propiedad before spending anything, or buy through an Ecuadorian partner or company with legal advice.", due: minus(lot.auction_date, 25), done: false }
+      : { key: "border", title: "Border zone: request the purchase authorization", detail: "This canton reaches into the 20 km border security zone. A foreigner can only buy urban property there, with prior authorization from the security ministry after a Ministry of Defence report. Ask the Registro de la Propiedad whether the parcel is inside the zone and start the request early.", due: minus(lot.auction_date, 25), done: false });
+  }
+  return out;
+}
+
+export function buildChecklist(lot: Lot, payment: "contado" | "plazo", profile?: BuyerProfile): Step[] {
+  const pre = profile ? buyerSteps(lot, profile) : [];
+  return [...pre, ...sourceSteps(lot, payment)];
+}
+
+function sourceSteps(lot: Lot, payment: "contado" | "plazo"): Step[] {
   const pct = payment === "plazo" ? "15%" : "10%";
   const common: Step[] = [
     { key: "report", title: "Read the appraisal report", detail: "Download the informe pericial / extracto and check area, boundaries and condition against the listing.", due: minus(lot.auction_date, 14), done: false, url: lot.source_url ?? undefined },

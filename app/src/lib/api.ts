@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { storage } from './storage';
-import type { Application, Facets, Filters, Lot, LotDetail, Scenario } from './types';
+import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Scenario } from './types';
 
 const DEFAULT_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://127.0.0.1:8787';
 let config = { url: DEFAULT_URL, token: process.env.EXPO_PUBLIC_API_TOKEN ?? '' };
@@ -65,6 +65,8 @@ export const api = {
   updateApplication: (id: string, patch: Record<string, unknown>) =>
     req<Application>(`/applications/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   deleteApplication: (id: string) => req<void>(`/applications/${id}`, { method: 'DELETE' }),
+  profile: () => req<BuyerProfile>('/profile'),
+  saveProfile: (p: Partial<BuyerProfile>) => req<BuyerProfile>('/profile', { method: 'PUT', body: JSON.stringify(p) }),
 };
 
 /** Minimal data hook: loading/error/refetch. Re-runs when `key` changes or the API config is saved. */

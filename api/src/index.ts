@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { bearerAuth } from "hono/bearer-auth";
-import { buildChecklist, type Step } from "./checklists";
+import { buildChecklist, type BuyerProfile, type Step } from "./checklists";
 
 type Env = { DB: D1Database; API_TOKEN: string; ALLOWED_ORIGIN: string };
 const app = new Hono<{ Bindings: Env }>();
@@ -15,7 +15,7 @@ app.use("/api/*", (c, next) => bearerAuth({ token: c.env.API_TOKEN })(c as any, 
 
 const LOT_SELECT = `SELECT l.*, a.score, a.verdict, a.suggested_bid, a.max_bid, a.deposit, a.deposit_instalments,
   a.market_value_est, a.market_basis, a.est_total_cost, a.est_profit, a.ppm2, a.peer_median_ppm2, a.land_m2, a.built_m2,
-  a.flags, a.positives, a.why, a.summary, a.needs_lawyer, a.times_listed,
+  a.flags, a.positives, a.why, a.summary, a.needs_lawyer, a.times_listed, a.border_zone,
   ap.id AS application_id, ap.status AS application_status
   FROM lots l LEFT JOIN analysis a USING(id) LEFT JOIN applications ap ON ap.lot_id = l.id`;
 
@@ -27,7 +27,7 @@ const SORTS: Record<string, string> = {
 export type Filters = {
   q?: string; source?: string; province?: string; canton?: string; type_group?: string; verdict?: string;
   min_price?: number; max_price?: number; max_base_pct?: number; days?: number; from?: string; to?: string;
-  no_flags?: boolean; instalments?: boolean; exclude_vehicles?: boolean; min_score?: number;
+  no_flags?: boolean; instalments?: boolean; exclude_vehicles?: boolean; min_score?: number; foreign_ok?: boolean;
 };
 
 function where(f: Filters): { sql: string; args: unknown[] } {
@@ -52,6 +52,8 @@ function where(f: Filters): { sql: string; args: unknown[] } {
   if (f.no_flags) w.push("(a.flags IS NULL OR a.flags = '')");
   if (f.instalments) w.push("l.instalments_ok = 1");
   if (f.exclude_vehicles) w.push("l.type_group != 'vehicle'");
+  // a foreign buyer can't take rural border-zone land; urban needs authorization but is possible
+  if (f.foreign_ok) w.push("(a.border_zone IS NULL OR a.border_zone != 'rural')");
   return { sql: w.join(" AND "), args };
 }
 
@@ -62,7 +64,7 @@ function parseFilters(qs: Record<string, string>): Filters {
     q: qs.q, source: qs.source, province: qs.province, canton: qs.canton, type_group: qs.type_group,
     verdict: qs.verdict, min_price: num("min_price"), max_price: num("max_price"), max_base_pct: num("max_base_pct"),
     days: num("days"), from: qs.from, to: qs.to, no_flags: bool("no_flags"), instalments: bool("instalments"),
-    exclude_vehicles: bool("exclude_vehicles"), min_score: num("min_score"),
+    exclude_vehicles: bool("exclude_vehicles"), min_score: num("min_score"), foreign_ok: bool("foreign_ok"),
   };
 }
 
@@ -123,6 +125,23 @@ app.get("/api/cantons", async (c) => {
   return c.json(r.results);
 });
 
+// ---- buyer profile (single user): shapes the application checklist
+const DEFAULT_PROFILE: BuyerProfile = { foreigner: false, abroad: false, has_cedula: false, has_ec_bank: false };
+
+async function getProfile(db: D1Database): Promise<BuyerProfile> {
+  const r = await db.prepare("SELECT value FROM meta WHERE key = 'buyer_profile'").first<{ value: string }>();
+  return r ? { ...DEFAULT_PROFILE, ...JSON.parse(r.value) } : DEFAULT_PROFILE;
+}
+
+app.get("/api/profile", async (c) => c.json(await getProfile(c.env.DB)));
+
+app.put("/api/profile", async (c) => {
+  const b = await c.req.json<Partial<BuyerProfile>>();
+  const next = { ...(await getProfile(c.env.DB)), ...b };
+  await c.env.DB.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('buyer_profile', ?)").bind(JSON.stringify(next)).run();
+  return c.json(next);
+});
+
 // ---- scenarios (saved filter presets)
 app.get("/api/scenarios", async (c) => {
   const r = await c.env.DB.prepare("SELECT * FROM scenarios ORDER BY position, created_at").all<Record<string, any>>();
@@ -179,7 +198,7 @@ app.post("/api/applications", async (c) => {
      VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(lot_id) DO NOTHING`,
   ).bind(id, lot.id, JSON.stringify(lot), STATUSES.includes(b.status ?? "") ? b.status : "watching",
     b.bid_amount ?? lot.suggested_bid ?? null, payment, lot.max_bid ?? null,
-    JSON.stringify(buildChecklist(lot as any, payment)), now, now).run();
+    JSON.stringify(buildChecklist(lot as any, payment, await getProfile(c.env.DB))), now, now).run();
   const row = await c.env.DB.prepare("SELECT * FROM applications WHERE lot_id = ?").bind(lot.id).first<Record<string, any>>();
   return c.json(parseApp(row!), 201);
 });
@@ -193,7 +212,7 @@ app.patch("/api/applications/:id", async (c) => {
   if (b.toggle) checklist = checklist.map((s) => (s.key === b.toggle ? { ...s, done: !s.done } : s));
   if (b.payment && b.payment !== app_.payment) {
     const done = new Set(checklist.filter((s) => s.done).map((s) => s.key));
-    checklist = buildChecklist(app_.lot_snapshot, b.payment).map((s) => ({ ...s, done: done.has(s.key) }));
+    checklist = buildChecklist(app_.lot_snapshot, b.payment, await getProfile(c.env.DB)).map((s) => ({ ...s, done: done.has(s.key) }));
   }
   if (b.status && !STATUSES.includes(b.status)) return c.json({ error: "bad status" }, 400);
   await c.env.DB.prepare(

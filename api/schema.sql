@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS analysis (
   id TEXT PRIMARY KEY, score REAL, verdict TEXT, suggested_bid REAL, max_bid REAL, deposit REAL,
   deposit_instalments REAL, market_value_est REAL, market_basis TEXT, est_total_cost REAL, est_profit REAL,
   ppm2 REAL, peer_median_ppm2 REAL, peer_value REAL, land_m2 REAL, built_m2 REAL, flags TEXT, positives TEXT,
-  why TEXT, summary TEXT, needs_lawyer INTEGER, times_listed INTEGER, computed_at TEXT
+  why TEXT, summary TEXT, needs_lawyer INTEGER, times_listed INTEGER, border_zone TEXT, computed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_analysis_score ON analysis(score);
 

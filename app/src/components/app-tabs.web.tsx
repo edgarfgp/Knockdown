@@ -14,10 +14,10 @@ export default function AppTabs() {
         <View style={styles.bar}>
           <View style={styles.inner}>
             <View style={styles.brand}>
-              <T style={styles.brandMark}>R</T>
+              <T style={styles.brandMark}>K</T>
               <View>
-                <T style={styles.brandText}>Remates</T>
-                <T style={styles.brandSub}>ECUADOR · DEAL LEDGER</T>
+                <T style={styles.brandText}>Knockdown.</T>
+                <T style={styles.brandSub}>ECUADOR · PROPERTY AUCTIONS</T>
               </View>
             </View>
             <View style={styles.links}>

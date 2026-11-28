@@ -44,6 +44,12 @@ export const FLAG_LABEL: Record<string, string> = {
   no_access: 'Poor access',
 };
 
+export const BORDER_LABEL: Record<string, string> = {
+  urban: 'Border zone: foreigners need authorization',
+  rural: 'Border zone: foreigners usually barred',
+  unknown: 'Possible border zone',
+};
+
 export const TYPE_LABEL: Record<string, string> = {
   built: 'Houses & flats', land: 'Land', rural: 'Rural', derechos: 'Shares', vehicle: 'Vehicles', other: 'Other',
 };

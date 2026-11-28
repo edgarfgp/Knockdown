@@ -8,7 +8,7 @@ from datetime import date
 from playwright.async_api import async_playwright, Page, TimeoutError as PWTimeout
 
 BASE = "https://remates.funcionjudicial.gob.ec/rematesjudiciales-web/pages/public/filtrando0.jsf"
-log = logging.getLogger("remates.scrape")
+log = logging.getLogger("knockdown.scrape")
 
 MONTHS = {"ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6,
           "jul": 7, "ago": 8, "sep": 9, "sept": 9, "oct": 10, "nov": 11, "dic": 12}

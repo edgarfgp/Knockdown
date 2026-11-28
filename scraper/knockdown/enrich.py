@@ -8,7 +8,7 @@ import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-log = logging.getLogger("remates.enrich")
+log = logging.getLogger("knockdown.enrich")
 MODEL = os.getenv("REMATES_MODEL", "claude-sonnet-5-5")
 
 RED_FLAGS = {

@@ -8,7 +8,7 @@ import { Button, Card, Chip, ErrorBox, Eyebrow, Field, Figure, Loading, Row, Rul
 import { C, F, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
 import { calcBid, rentalView } from '@/lib/bid';
-import { compactUsd, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
+import { BORDER_LABEL, compactUsd, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
 import type { Lot } from '@/lib/types';
 
 export default function LotScreen() {
@@ -91,6 +91,7 @@ export default function LotScreen() {
         {/* right column */}
         <View style={{ flex: 1, gap: S.lg }}>
           <ApplyCard lot={lot} application={application} onChange={refetch} />
+          {lot.border_zone && <BorderCard zone={lot.border_zone} canton={lot.canton} />}
 
           <Card style={{ gap: S.md }}>
             <Eyebrow>Why this score</Eyebrow>
@@ -116,6 +117,21 @@ export default function LotScreen() {
         </View>
       </View>
     </Screen>
+  );
+}
+
+function BorderCard({ zone, canton }: { zone: string; canton: string | null }) {
+  return (
+    <Card style={{ gap: S.sm, borderColor: C.thin, backgroundColor: C.thinSoft }}>
+      <Eyebrow color={C.thin}>{BORDER_LABEL[zone]}</Eyebrow>
+      <T>
+        {title(canton)} reaches into the 20 km border security zone. Ecuadorians can buy normally.
+        {zone === 'rural'
+          ? ' This lot looks rural, and foreigners are barred from rural land in the zone.'
+          : ' Foreigners can only buy urban property there, with prior authorization from the security ministry after a Ministry of Defence report.'}
+      </T>
+      <T variant="small">This is a canton-level flag. The Registro de la Propiedad confirms whether this parcel is inside the strip.</T>
+    </Card>
   );
 }
 

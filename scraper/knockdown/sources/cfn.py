@@ -11,7 +11,7 @@ from .common import dmy, field, money, norm_canton, norm_province, settle, text
 URL = "https://remates.cfn.fin.ec/cfn-application-portal-remate-web/"
 BASE = "https://remates.cfn.fin.ec"
 INSTITUTION = {"iconCFN": "CFN", "iconBP": "Banco del Pacífico", "iconBanEc": "BanEcuador"}
-log = logging.getLogger("remates.cfn")
+log = logging.getLogger("knockdown.cfn")
 
 
 def parse_grid(page_html: str) -> list[dict]:

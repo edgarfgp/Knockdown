@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS analysis (
   id TEXT PRIMARY KEY, score REAL, verdict TEXT, suggested_bid REAL, max_bid REAL, deposit REAL,
   deposit_instalments REAL, market_value_est REAL, market_basis TEXT, est_total_cost REAL, est_profit REAL,
   ppm2 REAL, peer_median_ppm2 REAL, peer_value REAL, land_m2 REAL, built_m2 REAL, flags TEXT, positives TEXT,
-  why TEXT, summary TEXT, needs_lawyer INTEGER, times_listed INTEGER, computed_at TEXT
+  why TEXT, summary TEXT, needs_lawyer INTEGER, times_listed INTEGER, border_zone TEXT, computed_at TEXT
 );
 """
 
@@ -40,6 +40,9 @@ def connect(path="remates.db"):
     con.row_factory = sqlite3.Row
     _migrate_v1(con)
     con.executescript(SCHEMA)
+    if "border_zone" not in [r[1] for r in con.execute("PRAGMA table_info(analysis)")]:
+        con.execute("DROP TABLE analysis")  # derived data: rebuilt by every `analyze`
+        con.executescript(SCHEMA)
     return con
 
 
@@ -138,7 +141,7 @@ def prior_rounds(con):
 ANALYSIS_COLS = ["id", "score", "verdict", "suggested_bid", "max_bid", "deposit_10pct", "deposit_15pct_instalments",
                  "market_value_est", "market_basis", "est_total_cost", "est_profit", "ppm2", "peer_median_ppm2",
                  "peer_value", "land_m2", "built_m2", "flags", "positives", "why", "summary", "needs_lawyer",
-                 "times_listed"]
+                 "times_listed", "border_zone"]
 
 
 def save_analysis(con, lots: list[dict]):

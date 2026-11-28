@@ -9,7 +9,7 @@ from .common import dmy, field, money, norm_canton, norm_province, settle, text
 
 URL = "https://rematevirtual.biess.fin.ec/remates_web/web/portal_view.jsf"
 BASE = "https://rematevirtual.biess.fin.ec"
-log = logging.getLogger("remates.biess")
+log = logging.getLogger("knockdown.biess")
 
 
 def parse_cards(page_html: str) -> list[dict]:
@@ -126,7 +126,7 @@ async def scrape(headless=True, details=True) -> list[dict]:
     for l in lots.values():
         base, appr = l.get("base_value"), l.get("appraisal")
         out.append({
-            "source": "biess", "code": l["code"], "type": l["type"], "province": l["province"],
+            "source": "biess", "code": l["code"], "institution": "BIESS", "type": l["type"], "province": l["province"],
             "canton": l["canton"], "auction_date": l["auction_date"], "appraisal": appr, "base_value": base,
             "base_pct": round(100 * base / appr) if base and appr else None, "round": l.get("round"),
             "case_number": l.get("case_number"), "office": l.get("office"), "address": l.get("address"),

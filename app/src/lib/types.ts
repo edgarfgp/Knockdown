@@ -13,15 +13,17 @@ export type Lot = {
   market_value_est: number | null; market_basis: string | null; est_total_cost: number | null;
   est_profit: number | null; ppm2: number | null; peer_median_ppm2: number | null; land_m2: number | null;
   built_m2: number | null; flags: string | null; positives: string | null; why: string | null;
-  summary: string | null; needs_lawyer: number | null; times_listed: number | null;
+  summary: string | null; needs_lawyer: number | null; times_listed: number | null; border_zone: 'urban' | 'rural' | 'unknown' | null;
   application_id: string | null; application_status: string | null;
 };
 
 export type Filters = {
   q?: string; source?: string; province?: string; canton?: string; type_group?: string; verdict?: string;
   min_price?: number; max_price?: number; max_base_pct?: number; days?: number; no_flags?: boolean;
-  instalments?: boolean; exclude_vehicles?: boolean; min_score?: number;
+  instalments?: boolean; exclude_vehicles?: boolean; min_score?: number; foreign_ok?: boolean;
 };
+
+export type BuyerProfile = { foreigner: boolean; abroad: boolean; has_cedula: boolean; has_ec_bank: boolean };
 
 export type Scenario = { id: string; name: string; description: string | null; filters: Filters; sort: string; count: number };
 

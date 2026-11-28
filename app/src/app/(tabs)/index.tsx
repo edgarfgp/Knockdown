@@ -118,6 +118,7 @@ export default function Board() {
               <Chip label="Pass" active={filters.verdict === 'PASS'} onPress={() => toggle('verdict', 'PASS')} />
               <Chip label="No red flags" active={!!filters.no_flags} onPress={() => set({ no_flags: !filters.no_flags })} />
               <Chip label="Instalments OK" active={!!filters.instalments} onPress={() => set({ instalments: !filters.instalments })} />
+              <Chip label="Foreigner can buy" active={!!filters.foreign_ok} onPress={() => set({ foreign_ok: !filters.foreign_ok })} />
             </FilterRow>
             <FilterRow label="Type">
               {facets.data?.types.map((t) => (

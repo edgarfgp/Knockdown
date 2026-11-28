@@ -1,14 +1,14 @@
 {
-  "name": "remates-api",
+  "name": "knockdown-api",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "db:schema:local": "wrangler d1 execute remates --local --file=schema.sql",
-    "db:schema:remote": "wrangler d1 execute remates --remote --file=schema.sql",
-    "db:sync:local": "wrangler d1 execute remates --local --file=../scraper/d1.sql",
-    "db:sync:remote": "wrangler d1 execute remates --remote --file=../scraper/d1.sql",
+    "db:schema:local": "wrangler d1 execute knockdown --local --file=schema.sql",
+    "db:schema:remote": "wrangler d1 execute knockdown --remote --file=schema.sql",
+    "db:sync:local": "wrangler d1 execute knockdown --local --file=../scraper/d1.sql",
+    "db:sync:remote": "wrangler d1 execute knockdown --remote --file=../scraper/d1.sql",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { C, F, R, S } from '@/constants/theme';
-import { compactUsd, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
+import { BORDER_LABEL, compactUsd, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
 import type { Lot } from '@/lib/types';
 
 import { Eyebrow, Row, Stamp, T } from './ui';
@@ -63,9 +63,10 @@ export function LotCard({ lot, width }: { lot: Lot; width: number | `${number}%`
             <T style={[styles.date, urgent && { color: C.alert }]}>{shortDate(lot.auction_date)} · {inDays(days)}</T>
             {lot.application_status && <T style={styles.tracking}>● {lot.application_status.replace('_', ' ')}</T>}
           </Row>
-          {flags.length > 0 && (
+          {(flags.length > 0 || lot.border_zone) && (
             <Row wrap gap={4}>
-              {flags.slice(0, 2).map((f) => <View key={f} style={styles.flag}><T style={styles.flagText}>{FLAG_LABEL[f] ?? f}</T></View>)}
+              {lot.border_zone && <View style={styles.border}><T style={styles.borderText}>{BORDER_LABEL[lot.border_zone]}</T></View>}
+              {flags.slice(0, lot.border_zone ? 1 : 2).map((f) => <View key={f} style={styles.flag}><T style={styles.flagText}>{FLAG_LABEL[f] ?? f}</T></View>)}
             </Row>
           )}
         </View>
@@ -94,4 +95,6 @@ const styles = StyleSheet.create({
   tracking: { fontFamily: F.mono, fontSize: 11, color: C.accent, textTransform: 'uppercase' },
   flag: { backgroundColor: C.alertSoft, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3 },
   flagText: { fontFamily: F.bodyMed, fontSize: 11, color: C.alert },
+  border: { backgroundColor: C.thinSoft, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3 },
+  borderText: { fontFamily: F.bodyMed, fontSize: 11, color: C.thin },
 });
