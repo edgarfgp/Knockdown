@@ -204,7 +204,7 @@ def split_boilerplate(desc: str | None) -> dict:
 
 
 async def _open_code_search(page: Page):
-    await page.goto(BASE, wait_until="load")
+    await page.goto(BASE, wait_until="load", timeout=60000)
     await page.wait_for_function(
         "typeof RichFaces!=='undefined' && (!!document.getElementById('codigoIcon')"
         " || !!document.getElementById('codigoRemateInput'))", timeout=30000)
@@ -223,7 +223,16 @@ async def _open_code_search(page: Page):
 async def _detail_worker(browser, codes: asyncio.Queue, results: dict, delay: float):
     ctx = await browser.new_context()  # own cookies = own JSF session; shared sessions clobber each other
     page = await ctx.new_page()
-    await _open_code_search(page)
+    for attempt in range(4):  # the portal is slow at times: never let the first load kill the worker
+        try:
+            await _open_code_search(page)
+            break
+        except Exception as e:  # noqa: BLE001
+            log.warning("worker start attempt %d failed: %s", attempt + 1, str(e).splitlines()[0][:100])
+            await asyncio.sleep(5 * (attempt + 1))
+    else:
+        await ctx.close()
+        return
     while True:
         try:
             code = codes.get_nowait()
@@ -261,6 +270,10 @@ async def scrape_details(codes: list[str], concurrency=3, delay=0.5, headless=Tr
     results: dict = {}
     async with async_playwright() as p:
         browser = await _launch(p, headless)
-        await asyncio.gather(*[_detail_worker(browser, q, results, delay) for _ in range(concurrency)])
+        outcomes = await asyncio.gather(*[_detail_worker(browser, q, results, delay) for _ in range(concurrency)],
+                                        return_exceptions=True)
+        for o in outcomes:
+            if isinstance(o, Exception):
+                log.warning("detail worker crashed: %s", str(o).splitlines()[0][:120])
         await browser.close()
     return results

@@ -46,7 +46,11 @@ def main():
     if "listings" in stages:
         if "judicial" in sources:
             provs = a.provinces.split(",") if a.provinces else None
-            rows = asyncio.run(scrape.scrape_listings(provs))
+            try:
+                rows = asyncio.run(scrape.scrape_listings(provs))
+            except Exception as e:  # noqa: BLE001
+                log.error("judicial listings failed: %s", e)
+                rows = []
             db.upsert_lots(con, [{**r, "source": "judicial", "institution": "Función Judicial",
                                   "source_url": scrape.BASE} for r in rows])
             log.info("judicial: %d lots", len(rows))
@@ -66,7 +70,11 @@ def main():
         codes = db.judicial_missing_details(con, a.dfrom)
         log.info("judicial details: %d to fetch", len(codes))
         for i in range(0, len(codes), 30):
-            got = asyncio.run(scrape.scrape_details(codes[i:i + 30], a.concurrency))
+            try:
+                got = asyncio.run(scrape.scrape_details(codes[i:i + 30], a.concurrency))
+            except Exception as e:  # noqa: BLE001  details are a nice-to-have; keep the run alive
+                log.error("judicial details batch %d failed: %s", i // 30, e)
+                continue
             db.update_details(con, {f"judicial:{c}": {
                 "office": d.get("court"), "parish": d.get("sector"), "case_number": d.get("case_number"),
                 "bids_end": d.get("bids_end"), "description": d.get("description"),
