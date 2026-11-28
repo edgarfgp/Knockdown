@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { C, F, R, S } from '@/constants/theme';
-import { BORDER_LABEL, compactUsd, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
+import { BORDER_LABEL, compactUsd, photoUri, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
 import type { Lot } from '@/lib/types';
 
 import { Eyebrow, Row, Stamp, T } from './ui';
@@ -21,7 +21,7 @@ export function LotCard({ lot, width }: { lot: Lot; width: number | `${number}%`
       <Pressable onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)} style={StyleSheet.flatten([styles.card, hover && styles.hover])}>
         <View style={styles.media}>
           {lot.photo_url
-            ? <Image source={lot.photo_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+            ? <Image source={photoUri(lot.photo_url)} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
             : <View style={styles.placeholder}><T style={styles.placeholderText}>{(lot.type || '?').slice(0, 2).toUpperCase()}</T></View>}
           <View style={styles.mediaTop}>
             <View style={styles.sourcePill}><T style={styles.sourceText}>{sourceLabel(lot.source, lot.institution)}</T></View>

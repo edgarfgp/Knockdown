@@ -15,11 +15,11 @@ import json
 import logging
 from datetime import date, timedelta
 
-from . import bid, border, db, enrich, report, score, scrape
+from . import bid, border, db, enrich, photos, report, score, scrape
 from .sources import biess, cfn
 
 SOURCES = {"judicial", "biess", "cfn"}
-STAGES = ["listings", "details", "enrich", "analyze", "report", "export"]
+STAGES = ["listings", "details", "photos", "enrich", "analyze", "report", "export"]
 
 
 def main():
@@ -34,6 +34,7 @@ def main():
     ap.add_argument("--to", dest="dto", default="2099-12-31")
     ap.add_argument("--out", default="deals")
     ap.add_argument("--json-dir", default="../app/public/data", help="static data for the web app (GitHub Pages)")
+    ap.add_argument("--photo-limit", type=int, default=0, help="max court photos to fetch this run (0 = all)")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s", datefmt="%H:%M:%S")
     log = logging.getLogger("knockdown")
@@ -80,6 +81,20 @@ def main():
                 "bids_end": d.get("bids_end"), "description": d.get("description"),
                 "instalments_ok": d.get("instalments_ok")} for c, d in got.items()})
             log.info("judicial details: %d/%d", min(i + 30, len(codes)), len(codes))
+
+    if "photos" in stages:
+        upcoming = [dict(r) for r in con.execute(
+            "SELECT id, source, code, photo_url FROM lots WHERE auction_date >= ? AND auction_date <= ?", (a.dfrom, a.dto))]
+        photos.fetch_public([l for l in upcoming if l["source"] != "judicial"])
+        missing = [l["code"] for l in upcoming if l["source"] == "judicial" and not photos.have(l["id"])]
+        missing = missing[:a.photo_limit] if a.photo_limit else missing
+        log.info("photos: %d court lots without a photo", len(missing))
+        for i in range(0, len(missing), 30):
+            try:
+                asyncio.run(scrape.scrape_details(missing[i:i + 30], a.concurrency))
+            except Exception as e:  # noqa: BLE001
+                log.error("photo batch %d failed: %s", i // 30, e)
+            log.info("photos: %d/%d court lots processed", min(i + 30, len(missing)), len(missing))
 
     if "enrich" in stages:
         todo = db.missing_features(con, llm=a.llm)
@@ -147,9 +162,14 @@ def export_json(con, ids: set[str], out_dir: str) -> int:
         if r["id"] in ids:
             d = {k: r[k] for k in r.keys() if r[k] is not None and k not in ("first_seen", "last_seen")}
             d["first_seen"] = r["first_seen"]
+            if photos.have(r["id"]):  # self-hosted copy, relative to the site root
+                d["photo_url"] = f"photos/{photos.filename(r['id'])}"
             rows.append(d)
     with open(os.path.join(out_dir, "lots.json"), "w", encoding="utf-8") as fh:
         json.dump(rows, fh, ensure_ascii=False, separators=(",", ":"))
+    removed = photos.prune(ids)
+    if removed:
+        logging.getLogger("knockdown").info("photos: pruned %d for past lots", removed)
     with open(os.path.join(out_dir, "meta.json"), "w", encoding="utf-8") as fh:
         json.dump({"updated_at": db.now(), "lots": len(rows)}, fh)
     return len(rows)

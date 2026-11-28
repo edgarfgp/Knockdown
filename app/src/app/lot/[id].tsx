@@ -8,7 +8,7 @@ import { Button, Card, Chip, ErrorBox, Eyebrow, Field, Figure, Loading, Row, Rul
 import { C, F, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
 import { calcBid, rentalView } from '@/lib/bid';
-import { BORDER_LABEL, compactUsd, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
+import { BORDER_LABEL, compactUsd, photoUri, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
 import type { Lot } from '@/lib/types';
 
 export default function LotScreen() {
@@ -52,7 +52,7 @@ export default function LotScreen() {
         {/* left column */}
         <View style={{ flex: 1.35, gap: S.lg }}>
           {lot.photo_url && (
-            <View style={styles.photo}><Image source={lot.photo_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /></View>
+            <View style={styles.photo}><Image source={photoUri(lot.photo_url)} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /></View>
           )}
 
           <Card style={{ gap: S.lg }}>

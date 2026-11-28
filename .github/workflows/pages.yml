@@ -34,10 +34,23 @@ jobs:
       - run: pip install playwright anthropic
       - run: python -m playwright install --with-deps chromium
 
+      # lot photos live in the Actions cache (not git): only new lots are downloaded each day
+      - uses: actions/cache/restore@v4
+        with:
+          path: scraper/photos
+          key: photos-${{ github.run_id }}
+          restore-keys: photos-
+
       - name: Scrape, enrich, analyze, export
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # optional: Claude reads each appraisal
         run: python -m knockdown daily --concurrency 4
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: scraper/photos
+          key: photos-${{ github.run_id }}
 
       - name: Commit fresh data
         run: |
@@ -74,6 +87,15 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run build:pages
+      - uses: actions/cache/restore@v4
+        with:
+          path: scraper/photos
+          key: photos-${{ github.run_id }}
+          restore-keys: photos-
+      - name: Add lot photos to the site
+        run: |
+          if [ -d ../scraper/photos ]; then cp -r ../scraper/photos dist/photos; fi
+          echo "photos: $(ls dist/photos 2>/dev/null | wc -l)"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

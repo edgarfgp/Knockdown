@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 export const usd = (v: number | null | undefined, digits = 0) =>
   v == null ? '—' : '$' + v.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
@@ -53,3 +55,7 @@ export const BORDER_LABEL: Record<string, string> = {
 export const TYPE_LABEL: Record<string, string> = {
   built: 'Houses & flats', land: 'Land', rural: 'Rural', derechos: 'Shares', vehicle: 'Vehicles', other: 'Other',
 };
+
+/** Photos are self-hosted with the site (relative "photos/x.jpg"); older/remote rows carry full URLs. */
+const SITE = Platform.OS === 'web' ? (process.env.EXPO_BASE_URL ?? '') : 'https://edgarfgp.github.io/Knockdown';
+export const photoUri = (u: string | null | undefined) => (!u ? null : /^https?:/.test(u) ? u : `${SITE}/${u}`);

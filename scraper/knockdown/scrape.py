@@ -220,7 +220,25 @@ async def _open_code_search(page: Page):
     raise RuntimeError("code search panel did not open")
 
 
-async def _detail_worker(browser, codes: asyncio.Queue, results: dict, delay: float):
+async def _grab_photo(page, ctx, code: str) -> bool:
+    """On a lot's detail page: download the main photo through this session (JSF media links are session-bound)."""
+    from . import photos
+    lot_id = f"judicial:{code}"
+    if photos.have(lot_id):
+        return True
+    srcs = await page.eval_on_selector_all(
+        "img", "e=>e.filter(i=>i.src.includes('MediaOutputResource')).map(i=>i.src)")
+    for src in srcs[:2]:
+        try:
+            r = await ctx.request.get(src, timeout=60000)
+            if r.ok and photos.save(lot_id, await r.body()):
+                return True
+        except Exception as e:  # noqa: BLE001
+            log.warning("photo %s failed: %s", code, str(e).splitlines()[0][:100])
+    return False
+
+
+async def _detail_worker(browser, codes: asyncio.Queue, results: dict, delay: float, want_photos: bool = True):
     ctx = await browser.new_context()  # own cookies = own JSF session; shared sessions clobber each other
     page = await ctx.new_page()
     for attempt in range(4):  # the portal is slow at times: never let the first load kill the worker
@@ -251,6 +269,8 @@ async def _detail_worker(browser, codes: asyncio.Queue, results: dict, delay: fl
                 await page.evaluate("document.querySelector(\"[id='tablaResultados:0'] a.no-decor\").click()")
                 await page.wait_for_selector("text=No. Proceso", timeout=25000)
                 results[code] = parse_detail(await page.content())
+                if want_photos:
+                    results[code]["has_photo"] = await _grab_photo(page, ctx, code)
                 await _open_code_search(page)
                 break
             except Exception as e:  # noqa: BLE001
@@ -263,14 +283,14 @@ async def _detail_worker(browser, codes: asyncio.Queue, results: dict, delay: fl
     await ctx.close()
 
 
-async def scrape_details(codes: list[str], concurrency=3, delay=0.5, headless=True) -> dict:
+async def scrape_details(codes: list[str], concurrency=3, delay=0.5, headless=True, photos=True) -> dict:
     q: asyncio.Queue = asyncio.Queue()
     for c in codes:
         q.put_nowait(c)
     results: dict = {}
     async with async_playwright() as p:
         browser = await _launch(p, headless)
-        outcomes = await asyncio.gather(*[_detail_worker(browser, q, results, delay) for _ in range(concurrency)],
+        outcomes = await asyncio.gather(*[_detail_worker(browser, q, results, delay, photos) for _ in range(concurrency)],
                                         return_exceptions=True)
         for o in outcomes:
             if isinstance(o, Exception):
