@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
+import { InvestorCard } from '@/components/investor-card';
 import { Button, Card, Eyebrow, Field, Row, Screen, T } from '@/components/ui';
 import { C, F, R, S } from '@/constants/theme';
 import { api, getConfig, invalidateAll, loadConfig, MODE, saveConfig, useApi } from '@/lib/api';
@@ -73,6 +74,8 @@ export default function Settings() {
         <T variant="display">Settings</T>
       </View>
 
+      {MODE === 'static' && <InvestorCard />}
+
       <Card style={{ gap: S.md, maxWidth: 640 }}>
         <Eyebrow>Buyer profile</Eyebrow>
         <T variant="small">Shapes the step-by-step plan for new bids. Existing bids update when you change cash/instalments.</T>
@@ -105,7 +108,7 @@ export default function Settings() {
       {MODE === 'static' && (
         <Card style={{ gap: S.md, maxWidth: 640 }}>
           <Eyebrow>Your bids are stored on this device</Eyebrow>
-          <T variant="small">Saved lots, bid plans, saved scenarios and your buyer profile stay in this browser. Export a backup now and then, or to move them to another device.</T>
+          <T variant="small">Saved lots, bid plans, saved scenarios, your numbers and buyer profile stay in this browser. Export a backup now and then, or to move them to another device.</T>
           {Platform.OS === 'web' ? (
             <Row gap={S.sm} wrap>
               <Button kind="ghost" label="Export backup" onPress={doExport} />

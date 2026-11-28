@@ -221,21 +221,29 @@ async def _open_code_search(page: Page):
 
 
 async def _grab_photo(page, ctx, code: str) -> bool:
-    """On a lot's detail page: download the main photo through this session (JSF media links are session-bound)."""
+    """On a lot's detail page: store every photo. The main one is a session-bound JSF media link (fetched through
+    this session); the rest of the gallery is embedded in the page as base64 images."""
+    import base64
     from . import photos
     lot_id = f"judicial:{code}"
-    if photos.have(lot_id):
+    if photos.gallery_done(lot_id):
         return True
-    srcs = await page.eval_on_selector_all(
-        "img", "e=>e.filter(i=>i.src.includes('MediaOutputResource')).map(i=>i.src)")
-    for src in srcs[:2]:
+    await page.wait_for_timeout(600)  # let the embedded gallery decode
+    imgs = await page.eval_on_selector_all(
+        "img", "e=>e.filter(i=>i.src.includes('MediaOutputResource')||(i.src.startsWith('data:image')&&i.naturalWidth>=150))"
+               ".map(i=>i.src)")
+    blobs = []
+    for src in imgs[:photos.MAX_PHOTOS + 2]:
         try:
-            r = await ctx.request.get(src, timeout=60000)
-            if r.ok and photos.save(lot_id, await r.body()):
-                return True
+            if src.startswith("data:image"):
+                blobs.append(base64.b64decode(src.split(",", 1)[1]))
+            else:
+                r = await ctx.request.get(src, timeout=60000)
+                if r.ok:
+                    blobs.append(await r.body())
         except Exception as e:  # noqa: BLE001
             log.warning("photo %s failed: %s", code, str(e).splitlines()[0][:100])
-    return False
+    return photos.save_gallery(lot_id, blobs) > 0
 
 
 async def _detail_worker(browser, codes: asyncio.Queue, results: dict, delay: float, want_photos: bool = True):

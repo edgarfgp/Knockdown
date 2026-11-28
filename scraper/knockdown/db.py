@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 LOT_COLS = ["id", "source", "code", "institution", "type", "type_group", "province", "canton", "parish", "address",
             "auction_date", "doc_deadline", "visit_date", "hearing_date", "bids_end", "appraisal", "base_value",
             "base_pct", "round", "instalments_ok", "office", "case_number", "description", "photo_url",
-            "source_url", "first_seen", "last_seen"]
+            "source_url", "first_seen", "last_seen", "gallery"]
 # fields the listing pass owns; detail fields are only overwritten when the new value is not null
 LISTING_FIELDS = {"auction_date", "appraisal", "base_value", "base_pct", "round", "type", "type_group",
                   "province", "canton", "last_seen"}
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS lots (
   province TEXT, canton TEXT, parish TEXT, address TEXT, auction_date TEXT, doc_deadline TEXT, visit_date TEXT,
   hearing_date TEXT, bids_end TEXT, appraisal REAL, base_value REAL, base_pct INTEGER, round TEXT,
   instalments_ok INTEGER, office TEXT, case_number TEXT, description TEXT, photo_url TEXT, source_url TEXT,
-  first_seen TEXT, last_seen TEXT
+  first_seen TEXT, last_seen TEXT, gallery TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_lots_date ON lots(auction_date);
 CREATE INDEX IF NOT EXISTS ix_lots_case ON lots(case_number);
@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS analysis (
   id TEXT PRIMARY KEY, score REAL, verdict TEXT, suggested_bid REAL, max_bid REAL, deposit REAL,
   deposit_instalments REAL, market_value_est REAL, market_basis TEXT, est_total_cost REAL, est_profit REAL,
   ppm2 REAL, peer_median_ppm2 REAL, peer_value REAL, land_m2 REAL, built_m2 REAL, flags TEXT, positives TEXT,
-  why TEXT, summary TEXT, needs_lawyer INTEGER, times_listed INTEGER, border_zone TEXT, computed_at TEXT
+  why TEXT, summary TEXT, needs_lawyer INTEGER, times_listed INTEGER, border_zone TEXT,
+  repairs REAL, possession_cost REAL, premium_pct REAL, computed_at TEXT
 );
 """
 
@@ -39,8 +40,11 @@ def connect(path="remates.db"):
     con = sqlite3.connect(path)
     con.row_factory = sqlite3.Row
     _migrate_v1(con)
+    if "gallery" not in [r[1] for r in con.execute("PRAGMA table_info(lots)")] and \
+            con.execute("SELECT 1 FROM sqlite_master WHERE name='lots'").fetchone():
+        con.execute("ALTER TABLE lots ADD COLUMN gallery TEXT")  # JSON list of photo URLs, where a portal has several
     con.executescript(SCHEMA)
-    if "border_zone" not in [r[1] for r in con.execute("PRAGMA table_info(analysis)")]:
+    if "premium_pct" not in [r[1] for r in con.execute("PRAGMA table_info(analysis)")]:
         con.execute("DROP TABLE analysis")  # derived data: rebuilt by every `analyze`
         con.executescript(SCHEMA)
     return con
@@ -64,7 +68,7 @@ def _migrate_v1(con):
             r["province"], r["canton"], r.get("sector"), None, r["auction_date"], None, None, None, r.get("bids_end"),
             r["appraisal"], r["base_value"], r["base_pct"], r["round"], None, r.get("court"), r.get("case_number"),
             r.get("description"), None, "https://remates.funcionjudicial.gob.ec/rematesjudiciales-web/pages/public/filtrando0.jsf",
-            r["first_seen"], r["last_seen"]])
+            r["first_seen"], r["last_seen"], None])
     con.execute("INSERT OR REPLACE INTO features SELECT 'judicial:'||code, data, source, updated_at FROM features_v1")
     con.executescript("DROP TABLE lots_v1; DROP TABLE features_v1; DROP TABLE IF EXISTS details;")
     con.commit()
@@ -141,7 +145,7 @@ def prior_rounds(con):
 ANALYSIS_COLS = ["id", "score", "verdict", "suggested_bid", "max_bid", "deposit_10pct", "deposit_15pct_instalments",
                  "market_value_est", "market_basis", "est_total_cost", "est_profit", "ppm2", "peer_median_ppm2",
                  "peer_value", "land_m2", "built_m2", "flags", "positives", "why", "summary", "needs_lawyer",
-                 "times_listed", "border_zone"]
+                 "times_listed", "border_zone", "repairs", "possession_cost", "premium_pct"]
 
 
 def save_analysis(con, lots: list[dict]):

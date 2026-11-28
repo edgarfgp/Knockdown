@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
 import { buildChecklist } from './checklists';
+import { readInvestor, rescore, writeInvestor } from './investor';
 import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Place, Scenario, WatchEntry } from './types';
 
 const DATA_URL = Platform.OS === 'web'
@@ -58,7 +59,7 @@ const readWatch = async () => { await migrate(); return read<Saved[]>(KEYS.watch
 const fold = (s: string | null | undefined) => (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // ---------- data snapshot
-let cache: Promise<{ lots: Lot[]; meta: { updated_at: string; lots: number } | null }> | null = null;
+let cache: Promise<{ lots: Lot[]; meta: { updated_at: string; lots: number } | null; inv?: import('./investor').Investor }> | null = null;
 function snapshot() {
   if (!cache) {
     cache = (async () => {
@@ -66,19 +67,31 @@ function snapshot() {
         fetch(`${DATA_URL}/lots.json`).then((r) => { if (!r.ok) throw new Error(`Data not available (${r.status})`); return r.json(); }),
         fetch(`${DATA_URL}/meta.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
-      return { lots: lots as Lot[], meta };
+      const inv = await readInvestor();
+      maxPrice = inv.max_price;
+      return { lots: (lots as Lot[]).map((l) => rescore(l, inv)), meta, inv };
     })().catch((e) => { cache = null; throw e; });
   }
   return cache;
 }
 export const reloadSnapshot = () => { cache = null; };
 
+/** How many open lots your max price hides. */
+export async function hiddenByBudget() {
+  const { lots } = await snapshot();
+  const today = todayEc();
+  return maxPrice == null ? 0 : lots.filter((l) => open(l, today) && (l.base_value ?? 0) > maxPrice!).length;
+}
+
 const todayEc = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
 const plusDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const open = (l: Lot, today: string) => l.auction_date >= today && (!l.doc_deadline || l.doc_deadline >= today);
 
+let maxPrice: number | null = null;  // from your investor settings, set when the snapshot loads
+
 function matches(l: Lot, f: Filters, today: string) {
   if (!open(l, today)) return false;
+  if (maxPrice != null && (l.base_value ?? 0) > maxPrice) return false;
   if (f.q) {
     const q = fold(f.q);
     if (![l.description, l.code, l.province, l.canton, l.parish, l.address].some((v) => v && fold(v).includes(q))) return false;
@@ -310,13 +323,15 @@ export const staticBackend = {
 export async function exportPersonalData() {
   return {
     version: 1, exported_at: new Date().toISOString(),
-    applications: await readApps(), watchlist: await readWatch(), scenarios: await read(KEYS.scenarios, []), profile: await read(KEYS.profile, DEFAULT_PROFILE),
+    applications: await readApps(), watchlist: await readWatch(), investor: await readInvestor(), scenarios: await read(KEYS.scenarios, []), profile: await read(KEYS.profile, DEFAULT_PROFILE),
   };
 }
 export async function importPersonalData(d: any) {
   if (!d || d.version !== 1) throw new Error('Not a Knockdown backup file');
   await write(KEYS.apps, d.applications ?? []);
   if (d.watchlist) await write(KEYS.watch, d.watchlist);
+  if (d.investor) await writeInvestor(d.investor);
+  reloadSnapshot();
   await write(KEYS.scenarios, d.scenarios ?? []);
   await write(KEYS.profile, d.profile ?? DEFAULT_PROFILE);
 }

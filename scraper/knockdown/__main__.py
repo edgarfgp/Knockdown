@@ -36,6 +36,8 @@ def main():
     ap.add_argument("--out", default="deals")
     ap.add_argument("--json-dir", default="../app/public/data", help="static data for the web app (GitHub Pages)")
     ap.add_argument("--photo-limit", type=int, default=0, help="max court photos to fetch this run (0 = all)")
+    ap.add_argument("--photo-minutes", type=float, default=50,
+                    help="time budget for revisiting court lots for photos; the rest carries over to the next run")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s", datefmt="%H:%M:%S")
     log = logging.getLogger("knockdown")
@@ -85,12 +87,19 @@ def main():
 
     if "photos" in stages:
         upcoming = [dict(r) for r in con.execute(
-            "SELECT id, source, code, photo_url FROM lots WHERE auction_date >= ? AND auction_date <= ?", (a.dfrom, a.dto))]
+            "SELECT id, source, code, photo_url, gallery FROM lots WHERE auction_date >= ? AND auction_date <= ?", (a.dfrom, a.dto))]
         photos.fetch_public([l for l in upcoming if l["source"] != "judicial"])
-        missing = [l["code"] for l in upcoming if l["source"] == "judicial" and not photos.have(l["id"])]
+        # lots with no photo at all first, then single-photo lots that still need their full gallery
+        todo = [l for l in upcoming if l["source"] == "judicial" and not photos.gallery_done(l["id"])]
+        missing = [l["code"] for l in sorted(todo, key=lambda l: photos.have(l["id"]))]
         missing = missing[:a.photo_limit] if a.photo_limit else missing
-        log.info("photos: %d court lots without a photo", len(missing))
+        log.info("photos: %d court lots without a full gallery", len(missing))
+        import time
+        t0 = time.monotonic()
         for i in range(0, len(missing), 30):
+            if a.photo_minutes and time.monotonic() - t0 > a.photo_minutes * 60:
+                log.info("photos: time budget reached, %d court lots left for the next run", len(missing) - i)
+                break
             try:
                 asyncio.run(scrape.scrape_details(missing[i:i + 30], a.concurrency))
             except Exception as e:  # noqa: BLE001
@@ -165,8 +174,11 @@ def export_json(con, ids: set[str], out_dir: str) -> int:
             d["first_seen"] = r["first_seen"]
             if d.get("province"):  # one spelling per province across sources
                 d["province"] = norm_province(d["province"])
-            if photos.have(r["id"]):  # self-hosted copy, relative to the site root
-                d["photo_url"] = f"photos/{photos.filename(r['id'])}"
+            d.pop("gallery", None)
+            own = photos.files(r["id"])  # self-hosted copies, relative to the site root
+            if own:
+                d["photo_url"] = f"photos/{own[0]}"
+                d["photos"] = [f"photos/{f}" for f in own]
             rows.append(d)
     with open(os.path.join(out_dir, "lots.json"), "w", encoding="utf-8") as fh:
         json.dump(rows, fh, ensure_ascii=False, separators=(",", ":"))

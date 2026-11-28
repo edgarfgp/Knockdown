@@ -1,5 +1,6 @@
 """CFN online auctions (also Banco del Pacífico and BanEcuador): remates.cfn.fin.ec (PrimeFaces)."""
 import asyncio
+import json
 import logging
 import re
 
@@ -46,7 +47,16 @@ def parse_detail(page_html: str) -> dict:
         "bids_end": field(t, "Fecha Fin de Remate:"),
         "instalments_ok": (field(t, "Acepta Pago a Plazo") or "").upper().startswith("SI"),
         "description": desc.group(1).strip() if desc else None,
+        "gallery": _gallery(page_html),
     }
+
+
+def _gallery(page_html: str) -> str | None:
+    """Full-size URLs of every photo on the detail page (the carousel repeats them), as a JSON list."""
+    ids = list(dict.fromkeys(re.findall(r'/cfn-application-portal-remate-web/imagen\?cod_emp=(\w+)&amp;image_id=(\w+)', page_html)))
+    if not ids:
+        return None
+    return json.dumps([f"{BASE}/cfn-application-portal-remate-web/imagen?cod_emp={e}&image_id={i}&thumb=0&pfdrid_c=true" for e, i in ids])
 
 
 def guess_type(desc: str | None, kind: str | None) -> str:
@@ -157,5 +167,6 @@ async def scrape(headless=True, details=True) -> list[dict]:
             "hearing_date": l.get("hearing_date"), "appraisal": l["appraisal"], "base_value": l["appraisal"],
             "base_pct": 100, "round": _round(l["code"]), "description": l.get("description"), "photo_url": l.get("photo_url"),
             "bids_end": l.get("bids_end"), "instalments_ok": l.get("instalments_ok"), "source_url": URL,
+            "gallery": l.get("gallery"),
         })
     return out

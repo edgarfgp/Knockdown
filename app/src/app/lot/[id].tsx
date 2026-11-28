@@ -1,15 +1,16 @@
-import { Image } from 'expo-image';
 import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { PhotoGallery } from '@/components/photo-gallery';
 import { SaveButton } from '@/components/save-button';
 import { Button, Card, Chip, ErrorBox, Eyebrow, Field, Figure, Loading, Row, Rule, Screen, Stamp, T } from '@/components/ui';
 import { C, F, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
 import { calcBid, rentalView } from '@/lib/bid';
-import { BORDER_LABEL, compactUsd, photoUri, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
+import { readInvestor } from '@/lib/investor';
+import { BORDER_LABEL, compactUsd, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
 import type { Lot } from '@/lib/types';
 
 export default function LotScreen() {
@@ -53,9 +54,7 @@ export default function LotScreen() {
       <View style={[styles.cols, !wide && { flexDirection: 'column' }]}>
         {/* left column */}
         <View style={{ flex: wide ? 1.35 : undefined, gap: S.lg }}>
-          {lot.photo_url && (
-            <View style={styles.photo}><Image source={photoUri(lot.photo_url)} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /></View>
-          )}
+          <PhotoGallery photos={lot.photos?.length ? lot.photos : lot.photo_url ? [lot.photo_url] : []} />
 
           <Card style={{ gap: S.lg }}>
             <Row wrap gap={S.lg}>
@@ -180,9 +179,12 @@ function Calculator({ lot }: { lot: Lot }) {
   const [mv, setMv] = useState(String(Math.round(lot.market_value_est ?? lot.appraisal ?? 0)));
   const [margin, setMargin] = useState('20');
   const [closing, setClosing] = useState('4');
-  const [repairs, setRepairs] = useState('0');
-  const [possession, setPossession] = useState('0');
-  const [premium, setPremium] = useState(lot.base_pct != null && lot.base_pct < 100 ? '1.5' : '5');
+  const [repairs, setRepairs] = useState(String(Math.round(lot.repairs ?? 0)));
+  const [possession, setPossession] = useState(String(Math.round(lot.possession_cost ?? 0)));
+  const [premium, setPremium] = useState(lot.premium_pct != null ? String(lot.premium_pct) : lot.base_pct != null && lot.base_pct < 100 ? '1.5' : '5');
+  useEffect(() => {  // start from your saved numbers
+    readInvestor().then((i) => { setMargin(String(i.margin + (lot.needs_lawyer ? i.risky_add : 0))); setClosing(String(i.closing)); });
+  }, [lot.needs_lawyer]);
   const [payment, setPayment] = useState<'contado' | 'plazo'>('contado');
   const [rent, setRent] = useState('');
 

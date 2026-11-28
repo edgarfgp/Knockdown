@@ -9,6 +9,7 @@ import { Button, Card, Chip, Empty, ErrorBox, Eyebrow, Field, Figure, Loading, R
 import { C, F, MaxWidth, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
 import { daysUntil, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
+import { readInvestor } from '@/lib/investor';
 import type { Application, WatchEntry } from '@/lib/types';
 
 const STATUSES = [
@@ -21,6 +22,8 @@ type Seg = 'watching' | 'bidding' | 'closed';
 export default function MyLots() {
   const { data, error, loading, refetch, setData } = useApi(() => api.applications(), 'applications');
   const watch = useApi(() => api.watchlist(), 'watchlist');
+  const investor = useApi(() => readInvestor(), 'investor');
+  const budget = investor.data?.budget ?? null;
   const [seg, setSeg] = useState<Seg>('watching');
   const { width } = useWindowDimensions();
 
@@ -56,7 +59,8 @@ export default function MyLots() {
           </Row>
         ) : (
           <Row gap={S.xl} wrap>
-            <Figure label="Planned bids" value={usd(committed)} />
+            <Figure label="Planned bids" value={usd(committed)} tone={budget != null && committed > budget ? C.alert : undefined}
+              sub={budget != null ? `${committed > budget ? 'over' : 'of'} your ${usd(budget)} budget` : undefined} />
             <Figure label="Deposits needed" value={usd(deposits)} tone={C.accent} />
           </Row>
         )}

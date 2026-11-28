@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS lots (
   province TEXT, canton TEXT, parish TEXT, address TEXT, auction_date TEXT, doc_deadline TEXT, visit_date TEXT,
   hearing_date TEXT, bids_end TEXT, appraisal REAL, base_value REAL, base_pct INTEGER, round TEXT,
   instalments_ok INTEGER, office TEXT, case_number TEXT, description TEXT, photo_url TEXT, source_url TEXT,
-  first_seen TEXT, last_seen TEXT
+  first_seen TEXT, last_seen TEXT, gallery TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_lots_date ON lots(auction_date);
 CREATE INDEX IF NOT EXISTS ix_lots_prov ON lots(province, canton);
@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS analysis (
   id TEXT PRIMARY KEY, score REAL, verdict TEXT, suggested_bid REAL, max_bid REAL, deposit REAL,
   deposit_instalments REAL, market_value_est REAL, market_basis TEXT, est_total_cost REAL, est_profit REAL,
   ppm2 REAL, peer_median_ppm2 REAL, peer_value REAL, land_m2 REAL, built_m2 REAL, flags TEXT, positives TEXT,
-  why TEXT, summary TEXT, needs_lawyer INTEGER, times_listed INTEGER, border_zone TEXT, computed_at TEXT
+  why TEXT, summary TEXT, needs_lawyer INTEGER, times_listed INTEGER, border_zone TEXT,
+  repairs REAL, possession_cost REAL, premium_pct REAL, computed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_analysis_score ON analysis(score);
 

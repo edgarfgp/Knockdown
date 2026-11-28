@@ -104,6 +104,10 @@ def calc(lot: dict, cfg: dict) -> dict:
         "est_profit": round(mv - total_cost, 2) if total_cost else None,
         "verdict": verdict,
         "needs_lawyer": bool(flags & RISKY),
+        # inputs the app needs to re-run this calculation with your own margin and costs
+        "repairs": round(repairs, 2),
+        "possession_cost": round(possession, 2),
+        "premium_pct": round(premium * 100, 2),
     }
 
 

@@ -1,0 +1,81 @@
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import { C, S } from '@/constants/theme';
+import { api, invalidateAll } from '@/lib/api';
+import { usd } from '@/lib/format';
+import { DEFAULT_INVESTOR, type Investor, readInvestor, writeInvestor } from '@/lib/investor';
+import { hiddenByBudget, reloadSnapshot } from '@/lib/static-backend';
+
+import { Button, Card, Eyebrow, Field, Row, T } from './ui';
+
+const n = (s: string) => { const v = Number(s.replace(/[^\d.]/g, '')); return Number.isFinite(v) ? v : 0; };
+const opt = (s: string) => (s.trim() ? n(s) || null : null);
+
+/** Your margin, costs and budget. Saving re-runs every lot's max bid and BID/PASS verdict on this device. */
+export function InvestorCard() {
+  const [f, setF] = useState<Record<keyof Investor, string> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const summarise = async () => {
+    const [bid, hidden] = await Promise.all([api.lots({ verdict: 'BID', limit: 0 }), hiddenByBudget()]);
+    setMsg(`${bid.total} lots worth bidding with these numbers${hidden ? `; ${hidden} above your max price are hidden` : ''}.`);
+  };
+
+  // loading saved settings from storage (external state)
+  useEffect(() => {
+    readInvestor().then((i) => setF({
+      margin: String(i.margin), risky_add: String(i.risky_add), closing: String(i.closing),
+      max_price: i.max_price ? String(i.max_price) : '', budget: i.budget ? String(i.budget) : '',
+    }));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    summarise();
+  }, []);
+
+  if (!f) return null;
+  const set = (k: keyof Investor) => (v: string) => setF({ ...f, [k]: v });
+  const save = async (values = f) => {
+    setBusy(true);
+    try {
+      await writeInvestor({
+        margin: n(values.margin), risky_add: n(values.risky_add), closing: n(values.closing),
+        max_price: opt(values.max_price), budget: opt(values.budget),
+      });
+      reloadSnapshot(); invalidateAll();
+      await summarise();
+    } finally { setBusy(false); }
+  };
+  const reset = () => {
+    const d = { margin: String(DEFAULT_INVESTOR.margin), risky_add: String(DEFAULT_INVESTOR.risky_add), closing: String(DEFAULT_INVESTOR.closing), max_price: '', budget: '' };
+    setF(d); save(d);
+  };
+
+  return (
+    <Card style={{ gap: S.md, maxWidth: 640 }}>
+      <Eyebrow>Your numbers</Eyebrow>
+      <T variant="small">
+        Max bid = resale value × (1 − margin) − repairs − eviction costs, then less closing costs. A lot is worth bidding when its
+        minimum bid plus a normal winning premium fits under that. Change these and every lot on the board is re-checked.
+      </T>
+      <Row wrap gap={S.md}>
+        <Field label="Target margin" suffix="%" value={f.margin} onChangeText={set('margin')} keyboardType="numeric" />
+        <Field label="Extra for risky lots" suffix="%" value={f.risky_add} onChangeText={set('risky_add')} keyboardType="numeric" />
+        <Field label="Closing costs" suffix="%" value={f.closing} onChangeText={set('closing')} keyboardType="numeric" />
+      </Row>
+      <Row wrap gap={S.md}>
+        <Field label="Max price per lot" prefix="$" value={f.max_price} onChangeText={set('max_price')} keyboardType="numeric" placeholder="No limit" />
+        <Field label="Total budget" prefix="$" value={f.budget} onChangeText={set('budget')} keyboardType="numeric" placeholder="No limit" />
+      </Row>
+      <T variant="small">
+        Risky lots are ones with shared ownership, squatters or legal disputes. Max price hides lots whose minimum bid is above it.
+        Total budget is checked against your planned bids in My lots{f.budget ? ` (${usd(n(f.budget))})` : ''}.
+      </T>
+      <Row gap={S.sm} wrap>
+        <Button label="Save and re-check lots" onPress={() => save()} loading={busy} />
+        <Button kind="ghost" label="Reset to defaults" onPress={reset} />
+      </Row>
+      {msg && <View><T style={{ color: C.bid }}>{msg}</T></View>}
+    </Card>
+  );
+}
