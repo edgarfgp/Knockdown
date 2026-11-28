@@ -110,6 +110,7 @@ function matches(l: Lot, f: Filters, today: string) {
   if (f.instalments && l.instalments_ok !== 1) return false;
   if (f.exclude_vehicles && l.type_group === 'vehicle') return false;
   if (f.foreign_ok && l.border_zone === 'rural') return false;
+  if (f.size_known && !l.land_m2 && !l.built_m2) return false;
   return true;
 }
 

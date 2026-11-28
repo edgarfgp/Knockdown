@@ -27,7 +27,7 @@ const SORTS: Record<string, string> = {
 export type Filters = {
   q?: string; source?: string; province?: string; canton?: string; type_group?: string; verdict?: string;
   min_price?: number; max_price?: number; max_base_pct?: number; days?: number; from?: string; to?: string;
-  no_flags?: boolean; instalments?: boolean; exclude_vehicles?: boolean; min_score?: number; foreign_ok?: boolean;
+  no_flags?: boolean; instalments?: boolean; exclude_vehicles?: boolean; min_score?: number; foreign_ok?: boolean; size_known?: boolean;
 };
 
 function where(f: Filters): { sql: string; args: unknown[] } {
@@ -54,6 +54,7 @@ function where(f: Filters): { sql: string; args: unknown[] } {
   if (f.exclude_vehicles) w.push("l.type_group != 'vehicle'");
   // a foreign buyer can't take rural border-zone land; urban needs authorization but is possible
   if (f.foreign_ok) w.push("(a.border_zone IS NULL OR a.border_zone != 'rural')");
+  if (f.size_known) w.push("(a.land_m2 IS NOT NULL OR a.built_m2 IS NOT NULL)");
   return { sql: w.join(" AND "), args };
 }
 
@@ -64,7 +65,7 @@ function parseFilters(qs: Record<string, string>): Filters {
     q: qs.q, source: qs.source, province: qs.province, canton: qs.canton, type_group: qs.type_group,
     verdict: qs.verdict, min_price: num("min_price"), max_price: num("max_price"), max_base_pct: num("max_base_pct"),
     days: num("days"), from: qs.from, to: qs.to, no_flags: bool("no_flags"), instalments: bool("instalments"),
-    exclude_vehicles: bool("exclude_vehicles"), min_score: num("min_score"), foreign_ok: bool("foreign_ok"),
+    exclude_vehicles: bool("exclude_vehicles"), min_score: num("min_score"), foreign_ok: bool("foreign_ok"), size_known: bool("size_known"),
   };
 }
 
