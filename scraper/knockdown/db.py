@@ -122,8 +122,10 @@ def judicial_missing_details(con, date_from=None) -> list[str]:
 
 def missing_features(con, llm=False) -> list[dict]:
     q = """SELECT l.*, l.parish AS sector FROM lots l LEFT JOIN features f USING(id)
-           WHERE f.id IS NULL""" + (" OR f.source != 'llm'" if llm else "")
-    return [dict(r) for r in con.execute(q)]
+           WHERE f.id IS NULL
+              OR (l.source = 'judicial' AND f.source = 'heuristic' AND COALESCE(json_extract(f.data, '$.v'), 1) < ?)""" + (" OR f.source != 'llm'" if llm else "")
+    from .enrich import HEURISTIC_VERSION
+    return [dict(r) for r in con.execute(q, (HEURISTIC_VERSION,))]
 
 
 def all_lots(con) -> list[dict]:

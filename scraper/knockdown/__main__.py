@@ -12,6 +12,7 @@ Stages (each incremental and safe to re-run):
 import argparse
 import asyncio
 import json
+import re
 import logging
 from datetime import date, timedelta
 
@@ -175,6 +176,9 @@ def export_json(con, ids: set[str], out_dir: str) -> int:
             if d.get("province"):  # one spelling per province across sources
                 d["province"] = norm_province(d["province"])
             d.pop("gallery", None)
+            unit = re.match(r"\W*(?:en el interior .{0,60})?(bodega|parqueadero|estacionamiento)", (d.get("description") or "").lower())
+            if unit and d.get("type") in ("Edificio", "Casa", "Local", "Departamento"):
+                d["type"] = unit.group(1).capitalize().replace("Estacionamiento", "Parqueadero")  # the portal files storage units as buildings
             own = photos.files(r["id"])  # self-hosted copies, relative to the site root
             if own:
                 d["photo_url"] = f"photos/{own[0]}"

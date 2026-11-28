@@ -28,7 +28,9 @@ POSITIVES = {
     "commercial_potential": r"comercial|local",
 }
 
-_AREA = r"(?<![\d.,])(\d+(?:[.,]\d+)*)\s*(m2|m²|mts2|metros cuadrados|ha\b|hect[aá]reas)"
+_AREA = r"(?<![\w.,])(\d+(?:[.,]\d+)*)\s*(m2|m²|mts2|metros cuadrados|ha\b|hect[aá]reas)"
+HEURISTIC_VERSION = 2  # bump to re-parse every stored description with the current rules
+MAX_PPM2 = 4000  # no property in Ecuador is appraised above ~$4,000/m2: a higher figure means we read the wrong area
 
 
 def _to_float(s: str) -> float:
@@ -48,9 +50,24 @@ def _to_float(s: str) -> float:
         return 0.0
 
 
+def _clean(t: str) -> str:
+    t = re.sub(r"(\d)o\s*(m2|m²)", r"\g<1>0 \2", t)  # typed letter o for zero: "157,5om2"
+    # boundary descriptions ("arriba: 397,68 m2 con losa...") are the neighbours' areas, not this lot's
+    return re.sub(r"(?:arriba|abajo)\s*[:=]?\s*\d[\d.,]*\s*(?:m2|m²|mts2)", " ", t)
+
+
+def _area(m) -> float:
+    v = _to_float(m.group(1))
+    return v * 10000 if m.group(2).startswith(("ha", "hect")) else v
+
+
 def _area_near(text: str, keys: str, skip: str | None = None) -> float | None:
     for m in re.finditer(keys, text):
-        if skip and re.search(skip, text[m.start(): m.end() + 25]):
+        # what the area belongs to is said just before the keyword ("construcción ... área=83 m2")
+        before = re.split(r"[;,.:]\s|\d\s*m2", text[max(0, m.start() - 60): m.start()])[-1]
+        # ...or right after it, before the number ("área construida 90 m2"), but not past the number
+        after = re.match(r"\D{0,30}", text[m.end():]).group(0)
+        if skip and (re.search(skip, before) or re.search(skip, m.group(0) + after)):
             continue
         window = text[m.end(): m.end() + 120]
         a = re.search(_AREA, window)
@@ -61,10 +78,17 @@ def _area_near(text: str, keys: str, skip: str | None = None) -> float | None:
 
 
 def heuristic(desc: str | None, lot_type: str | None) -> dict:
-    t = (desc or "").lower()
+    t = _clean((desc or "").lower())
+    # the court portal's own summary fields win when present
+    sp = re.search(r"area (?:de )?propiedad:\s*(?:area total\s*=?\s*)?" + _AREA, t)
+    sc = re.search(r"area (?:de )?construcci[oó]n:\s*" + _AREA, t)
     land = _area_near(t, r"(?:superficie|área|area|extensi[oó]n|cabida)(?: total)?(?: del)?(?: de)?(?: terreno| lote| predio)?",
                       skip=r"constru|edifica|cubierta|útil")
     built = _area_near(t, r"(?:área|area|superficie) (?:total )?(?:de )?(?:construcci[oó]n|construida|edificada|cubierta|útil)")
+    # several buildings on one plot, each with its own area: the built area is their sum
+    blocks = [_area(b) for b in re.finditer(r"(?:construcci[oó]n|mediagua|edificaci[oó]n)[^;]{0,80}?área\s*[=:]?\s*" + _AREA, t)]
+    if len(blocks) >= 2:
+        built = round(sum(blocks), 2)
     if built is None:  # "236,03 metros cuadrados de construcción"
         b = re.search(_AREA + r"\s*(?:de )?(?:construcci[oó]n|construidos|edificad|cubiert)", t)
         if b:
@@ -74,6 +98,11 @@ def heuristic(desc: str | None, lot_type: str | None) -> dict:
         if a:
             v = _to_float(a.group(1))
             land = v * 10000 if a.group(2).startswith(("ha", "hect")) else v
+    if sc:
+        built = _area(sc)
+    unit = bool(lot_type) and any(k in lot_type.lower() for k in ("departamento", "oficina", "local", "bodega", "parqueadero"))
+    if sp and (land is None or unit):  # "Area Propiedad" is the registered unit area; for plots the text is better
+        land = _area(sp)
     if lot_type and any(k in lot_type.lower() for k in ("departamento", "oficina", "local")) and not built:
         built, land = land, None  # unit areas are floor areas
     share = re.search(r"(\d{1,3}(?:[.,]\d+)?)\s*%\s*(?:de los derechos|de derechos|de las acciones)", t)
@@ -85,7 +114,7 @@ def heuristic(desc: str | None, lot_type: str | None) -> dict:
         "share_pct": _to_float(share.group(1)) if share else None,
         "red_flags": flags,
         "positives": [k for k, rx in POSITIVES.items() if re.search(rx, t)],
-        "llm_score": None, "summary": None, "source": "heuristic",
+        "llm_score": None, "summary": None, "source": "heuristic", "v": HEURISTIC_VERSION,
     }
 
 
@@ -135,7 +164,7 @@ def enrich(lots: list[dict], use_llm: bool | None = None, workers=4) -> dict[str
         h = heuristic(l.get("description"), l.get("type"))
         if l.get("built_m2") and not h.get("built_m2"):  # area published as a structured field (BIESS)
             h["built_m2"] = l["built_m2"]
-        out[l["id"]] = h
+        out[l["id"]] = sane(h, l)
     if not use_llm:
         return out
     import anthropic
@@ -156,8 +185,30 @@ def enrich(lots: list[dict], use_llm: bool | None = None, workers=4) -> dict[str
                 for k in ("land_m2", "built_m2", "share_pct"):
                     if data.get(k) is None:
                         data[k] = base.get(k)
-                out[code] = data
+                out[code] = sane(data, next(l for l in lots if l["id"] == code))
     return out
+
+
+def sane(f: dict, lot: dict) -> dict:
+    """Drop areas that can't be right: under 1 m2, or implying an appraisal above MAX_PPM2 per m2."""
+    for k in ("land_m2", "built_m2"):
+        if f.get(k) is not None and f[k] < 1:
+            f[k] = None
+    head = (lot.get("description") or "")[:160].lower()
+    small_unit = re.search(r"bodega|parqueadero|estacionamiento|garaje", head)
+    t = (lot.get("type") or "").lower()
+    if not small_unit and any(k in t for k in ("casa", "terreno", "finca", "lote", "solar", "edificio", "galp")):
+        if (f.get("land_m2") or 99) < 30:  # no house plot or farm is under 30 m2: we read a room or a strip
+            f["land_m2"] = None
+        if (f.get("built_m2") or 99) < 10:
+            f["built_m2"] = None
+    if f.get("land_m2") and f.get("built_m2") and f["land_m2"] < 0.2 * f["built_m2"]:
+        f["land_m2"] = None  # a plot a fifth the size of what's built on it is a misread (often a balcony or a parking space)
+    value = lot.get("appraisal") or 0
+    biggest = max(f.get("land_m2") or 0, f.get("built_m2") or 0)  # the appraisal covers land and building together
+    if value and biggest and value / biggest > MAX_PPM2:
+        f["land_m2"] = f["built_m2"] = None
+    return f
 
 
 def dumps(d: dict) -> str:
