@@ -50,7 +50,7 @@ export default function LotScreen() {
 
       <View style={[styles.cols, !wide && { flexDirection: 'column' }]}>
         {/* left column */}
-        <View style={{ flex: 1.35, gap: S.lg }}>
+        <View style={{ flex: wide ? 1.35 : undefined, gap: S.lg }}>
           {lot.photo_url && (
             <View style={styles.photo}><Image source={photoUri(lot.photo_url)} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /></View>
           )}
@@ -89,7 +89,7 @@ export default function LotScreen() {
         </View>
 
         {/* right column */}
-        <View style={{ flex: 1, gap: S.lg }}>
+        <View style={{ flex: wide ? 1 : undefined, gap: S.lg }}>
           <ApplyCard lot={lot} application={application} onChange={refetch} />
           {lot.border_zone && <BorderCard zone={lot.border_zone} canton={lot.canton} />}
 
@@ -234,6 +234,7 @@ function Calculator({ lot }: { lot: Lot }) {
 
 function ApplyCard({ lot, application, onChange }: { lot: Lot; application: any; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   if (application) {
     const done = application.checklist.filter((s: any) => s.done).length;
     const next = application.checklist.find((s: any) => !s.done);
@@ -255,14 +256,30 @@ function ApplyCard({ lot, application, onChange }: { lot: Lot; application: any;
       </Card>
     );
   }
+  const track = async (payment: 'contado' | 'plazo') => {
+    setBusy(true);
+    try { await api.apply(lot.id, payment, lot.suggested_bid ?? undefined); onChange(); } finally { setBusy(false); }
+  };
   return (
     <Card style={{ gap: S.sm, backgroundColor: C.ink, borderColor: C.ink }}>
-      <Eyebrow color={C.paperDeep}>Apply for this auction</Eyebrow>
-      <T style={{ color: C.paper }}>Track it with a step-by-step plan: account, documents, title check, visit, deposit and auction-day bid, with due dates from this lot’s calendar.</T>
-      <Row gap={S.sm} wrap>
-        <Button kind="bid" label="Track & apply (cash)" loading={busy} onPress={async () => { setBusy(true); try { await api.apply(lot.id, 'contado', lot.suggested_bid ?? undefined); onChange(); } finally { setBusy(false); } }} />
-        {lot.instalments_ok ? <Button kind="ghost" label="Instalments" onPress={async () => { await api.apply(lot.id, 'plazo', lot.suggested_bid ?? undefined); onChange(); }} /> : null}
-      </Row>
+      <Eyebrow color={C.paperDeep}>Thinking of bidding?</Eyebrow>
+      <T style={{ color: C.paper }}>Track this lot to get a step-by-step plan: account, documents, title check, visit, deposit and auction-day bid, with due dates from this lot’s calendar. Nothing is sent to the court or the bank.</T>
+      {!confirming ? (
+        <Row gap={S.sm} wrap>
+          <Button kind="bid" label="Track this lot" onPress={() => setConfirming(true)} />
+        </Row>
+      ) : (
+        <View style={{ gap: S.sm }}>
+          <T variant="bodyMed" style={{ color: C.paper }}>
+            Add to your bids{lot.suggested_bid ? ` with a planned bid of ${usd(lot.suggested_bid)}` : ''}?
+          </T>
+          <Row gap={S.sm} wrap>
+            <Button kind="bid" label={lot.instalments_ok ? 'Yes, paying cash' : 'Yes, track it'} loading={busy} onPress={() => track('contado')} />
+            {lot.instalments_ok ? <Button kind="bid" label="Yes, in instalments" onPress={() => track('plazo')} /> : null}
+            <Button kind="ghostLight" label="Cancel" onPress={() => setConfirming(false)} />
+          </Row>
+        </View>
+      )}
     </Card>
   );
 }

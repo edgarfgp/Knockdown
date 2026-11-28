@@ -57,12 +57,12 @@ export function Stamp({ verdict, size = 'md' }: { verdict: string | null; size?:
   );
 }
 
-export function Button({ label, onPress, kind = 'primary', disabled, loading, icon }: { label: string; onPress?: () => void; kind?: 'primary' | 'ghost' | 'danger' | 'bid'; disabled?: boolean; loading?: boolean; icon?: ReactNode }) {
-  const bg = { primary: C.ink, bid: C.bid, danger: C.alert, ghost: 'transparent' }[kind];
+export function Button({ label, onPress, kind = 'primary', disabled, loading, icon }: { label: string; onPress?: () => void; kind?: 'primary' | 'ghost' | 'ghostLight' | 'danger' | 'bid'; disabled?: boolean; loading?: boolean; icon?: ReactNode }) {
+  const bg = { primary: C.ink, bid: C.bid, danger: C.alert, ghost: 'transparent', ghostLight: 'transparent' }[kind];
   const fg = kind === 'ghost' ? C.ink : C.paper;
   return (
     <Pressable disabled={disabled || loading} onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: bg }, kind === 'ghost' && { borderWidth: 1, borderColor: C.ink }, (pressed || disabled) && { opacity: 0.6 }]}>
+      style={({ pressed }) => [styles.button, { backgroundColor: bg }, kind === 'ghost' && { borderWidth: 1, borderColor: C.ink }, kind === 'ghostLight' && { borderWidth: 1, borderColor: C.paperDeep }, (pressed || disabled) && { opacity: 0.6 }]}>
       {loading ? <ActivityIndicator color={fg} /> : <>{icon}<T variant="button" style={{ color: fg }}>{label}</T></>}
     </Pressable>
   );

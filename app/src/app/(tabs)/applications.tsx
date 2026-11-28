@@ -47,7 +47,7 @@ export default function Applications() {
       </Row>
       {error ? <ErrorBox error={error} onRetry={refetch} />
         : loading && !data ? <Loading />
-        : !list.length ? <Empty title={tab === 'active' ? 'No bids in progress' : 'Nothing closed yet'} body="Open a lot on the board and press Track & apply to build its step-by-step plan." />
+        : !list.length ? <Empty title={tab === 'active' ? 'No bids in progress' : 'Nothing closed yet'} body="Open a lot on the board and tap Track this lot to build its step-by-step plan. Tracking is private to this device; nothing is sent to the court or the bank." />
         : list.map((a) => <AppCard key={a.id} a={a} patch={patch} onDelete={async () => { await api.deleteApplication(a.id); refetch(); }} />)}
     </Screen>
   );
