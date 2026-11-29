@@ -81,7 +81,7 @@ def score_all(lots: list[dict], reauctions: dict | None = None) -> list[dict]:
             why.append(f"base {l['base_pct']}% of appraisal")
 
         # no stated size = no $/m2 check: score it below a lot that passed one at par (15)
-        pts_val, med = (10.0 if area(l)[0] else 5.0), None
+        pts_val, med = (10.0 if area(l)[0] or g[0] == "vehicle" else 5.0), None  # vehicles have no size to check
         if p:
             for key in ((g, l["province"], l["canton"]), (g, l["province"]), (g,)):
                 if len(peers.get(key, [])) >= 4:

@@ -36,7 +36,7 @@ export function LotCard({ lot, width, onSaveChange }: { lot: Lot; width: number 
             <View style={{ flex: 1, gap: 2 }}>
               <T variant="h3" numberOfLines={1}>{lot.type}{lot.built_m2 ? ` · ${Math.round(lot.built_m2)} m²` : lot.land_m2 ? ` · ${Math.round(lot.land_m2).toLocaleString('en-US')} m²` : ''}</T>
               <T variant="small" numberOfLines={1}>{title(lot.canton)}, {title(lot.province)}</T>
-              {!lot.built_m2 && !lot.land_m2 && <T variant="small" style={{ color: C.inkFaint, fontStyle: 'italic' }}>Size not stated</T>}
+              {!lot.built_m2 && !lot.land_m2 && lot.type_group !== 'vehicle' && <T variant="small" style={{ color: C.inkFaint, fontStyle: 'italic' }}>Size not stated</T>}
             </View>
             <Stamp verdict={lot.verdict} size="sm" />
           </Row>

@@ -125,6 +125,7 @@ def coords_in_text(text: str | None) -> tuple[float, float] | None:
 # ---- OpenStreetMap lookups ---------------------------------------------------------------------------
 
 _last = [0.0]
+_failed = [False]  # a lookup failed during the current lot: don't store a fallback position for it
 
 
 def nominatim(con, q: str) -> list[dict]:
@@ -149,6 +150,7 @@ def nominatim(con, q: str) -> list[dict]:
             _last[0] = time.monotonic()
     if res is None:
         log.warning("geocode %r failed", q)
+        _failed[0] = True
         return []
     slim = [{"lat": float(x["lat"]), "lon": float(x["lon"]), "type": x.get("addresstype"),
              "state": (x.get("address") or {}).get("state"), "county": (x.get("address") or {}).get("county")} for x in res]
@@ -225,17 +227,23 @@ def locate(con, lot: dict, canton_cache: dict) -> tuple[float, float, str, str] 
     return best or (centre[0], centre[1], "canton", fold(lot["canton"]))
 
 
+def group_of(l: dict) -> str:
+    from .score import lot_group
+    return lot_group(l)
+
+
 def run(con, lots: list[dict], minutes: float = 30) -> int:
     con.executescript(SCHEMA)
     done = {r[0] for r in con.execute("SELECT id FROM geo WHERE v = ?", (GEO_VERSION,))}
-    todo = [l for l in lots if l["id"] not in done]
+    todo = [l for l in lots if l["id"] not in done and group_of(l) != "vehicle"]  # vehicles have no fixed location
     t0, n, cache = time.monotonic(), 0, {}
     for l in todo:
         if minutes and time.monotonic() - t0 > minutes * 60:
             log.info("geo: time budget reached, %d lots left for the next run", len(todo) - n)
             break
+        _failed[0] = False
         r = locate(con, l, cache)
-        if r:
+        if r and (r[2] == "exact" or not _failed[0]):  # after a failed lookup, retry next run instead of settling for less
             con.execute("INSERT OR REPLACE INTO geo VALUES (?,?,?,?,?,?)", (l["id"], round(r[0], 6), round(r[1], 6), r[2], r[3], GEO_VERSION))
         n += 1
         if n % 50 == 0:

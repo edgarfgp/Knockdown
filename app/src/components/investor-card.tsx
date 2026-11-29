@@ -9,7 +9,7 @@ import { hiddenByBudget, reloadSnapshot } from '@/lib/static-backend';
 
 import { Button, Card, Eyebrow, Field, Row, T } from './ui';
 
-const n = (s: string) => { const v = Number(s.replace(/[^\d.]/g, '')); return Number.isFinite(v) ? v : 0; };
+const n = (s: string, fallback = 0) => { const t = s.replace(/[^\d.]/g, ''); const v = Number(t); return t && Number.isFinite(v) ? v : fallback; };
 const opt = (s: string) => (s.trim() ? n(s) || null : null);
 
 /** Your margin, costs and budget. Saving re-runs every lot's max bid and BID/PASS verdict on this device. */
@@ -39,7 +39,8 @@ export function InvestorCard() {
     setBusy(true);
     try {
       await writeInvestor({
-        margin: n(values.margin), risky_add: n(values.risky_add), closing: n(values.closing),
+        // an emptied field means "back to the default", not 0%
+        margin: n(values.margin, DEFAULT_INVESTOR.margin), risky_add: n(values.risky_add, DEFAULT_INVESTOR.risky_add), closing: n(values.closing, DEFAULT_INVESTOR.closing),
         max_price: opt(values.max_price), budget: opt(values.budget),
       });
       reloadSnapshot(); invalidateAll();

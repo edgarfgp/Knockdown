@@ -28,6 +28,12 @@ export function BoardMap({ filters }: { filters: Filters }) {
   const byId = useMemo(() => new Map((items ?? []).map((l) => [l.id, l])), [items]);
   const lot = selected ? byId.get(selected) : undefined;
   const exact = points.filter((p) => p.exact).length;
+  // re-fit whenever the set of lots changes (not on the filter key: results arrive a moment after it changes)
+  const fitKey = useMemo(() => {
+    let h = 0;
+    for (const p of points) for (let i = 0; i < p.id.length; i++) h = (h * 31 + p.id.charCodeAt(i)) | 0;
+    return `${points.length}:${h}`;
+  }, [points]);
   const mapH = Math.max(380, Math.min(720, Math.round(height * (width < 700 ? 0.62 : 0.7))));
 
   if (data.error) return <ErrorBox error={data.error} onRetry={data.refetch} />;
@@ -38,7 +44,7 @@ export function BoardMap({ filters }: { filters: Filters }) {
     <View style={{ gap: S.sm }}>
       <View style={[styles.mapBox, { height: mapH }]}>
         <Suspense fallback={<Loading />}>
-          <LotMap points={points} selected={selected} fitKey={key} colors={MAP_COLORS}
+          <LotMap points={points} selected={selected} fitKey={fitKey} colors={MAP_COLORS}
             borderUrl={border ? `${DATA_URL}/border.geojson` : null}
             onSelect={async (id) => setSelected(id)} dom={{ style: { flex: 1 }, scrollEnabled: false }} />
         </Suspense>
@@ -54,7 +60,7 @@ export function BoardMap({ filters }: { filters: Filters }) {
         <Chip label="Border zone" active={border} onPress={() => setBorder(!border)} />
       </Row>
       <T variant="small">
-        {points.length.toLocaleString('en-US')} lots on the map, {exact} at an exact spot. The rest are placed by street,
+        {points.length.toLocaleString('en-US')} lots on the map, {exact} at an exact spot (vehicles aren’t mapped). The rest are placed by street,
         neighbourhood, parish or canton, so hollow rings show the area, not the plot.
         {missing > 0 ? ` ${missing} not placed yet.` : ''} Pinch or scroll to zoom; tap a number to zoom into a group.
       </T>

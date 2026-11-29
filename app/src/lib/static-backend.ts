@@ -154,7 +154,7 @@ export const staticBackend = {
     const { lots } = await snapshot();
     const today = todayEc();
     const all = lots.filter((l) => matches(l, f, today));
-    return { total: all.length, items: all.filter((l) => l.lat != null) };
+    return { total: all.filter((l) => l.type_group !== 'vehicle').length, items: all.filter((l) => l.lat != null && l.type_group !== 'vehicle') };
   },
 
   async lot(id: string): Promise<LotDetail> {
@@ -188,7 +188,7 @@ export const staticBackend = {
   async facets(): Promise<Facets> {
     const { lots, meta } = await snapshot();
     const today = todayEc();
-    const live = lots.filter((l) => l.auction_date >= today);
+    const live = lots.filter((l) => l.auction_date >= today && (maxPrice == null || (l.base_value ?? 0) <= maxPrice));
     const group = (key: (l: Lot) => string) => {
       const m = new Map<string, { l: Lot; n: number }>();
       live.forEach((l) => { const k = key(l); const e = m.get(k); if (e) e.n++; else m.set(k, { l, n: 1 }); });

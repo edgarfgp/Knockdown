@@ -43,7 +43,7 @@ export function LocationPicker({ province, canton, onChange }: {
         <Eyebrow>Where</Eyebrow>
         {province ? (
           <Pressable onPress={() => pick(undefined, undefined)} style={styles.current} accessibilityLabel="Clear location">
-            <T style={styles.currentText}>{canton ? `${title(canton)}, ${title(province)}` : title(province)} · {n}</T>
+            <T style={styles.currentText}>{canton ? `${title(canton)}, ${title(province)}` : title(province)} · {n} upcoming</T>
             <T style={[styles.currentText, { opacity: 0.7 }]}>  ✕</T>
           </Pressable>
         ) : <T variant="small">All of Ecuador</T>}

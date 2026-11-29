@@ -14,7 +14,7 @@ const ZOOM: Record<Precision, number> = { exact: 16, street: 15, neighbourhood: 
 /** Where the lot is, as precisely as we know, with a link out for directions. */
 export function LotMiniMap({ lot }: { lot: Lot }) {
   const points = useMemo(() => toPoints([lot]), [lot]);
-  if (lot.lat == null || lot.lon == null) return null;
+  if (lot.lat == null || lot.lon == null || lot.type_group === 'vehicle') return null;
   const prec = (lot.geo ?? 'canton') as Precision;
   return (
     <Card style={{ gap: S.sm }}>
