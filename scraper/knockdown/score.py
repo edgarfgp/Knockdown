@@ -1,6 +1,8 @@
 """Deal scoring. Comparables come from the auction dataset itself (appraisals), not market listings."""
 from statistics import median
 
+from . import vehicles
+
 BUILT_TYPES = {"casa", "departamento", "edificio", "local comercial", "local", "oficina", "bodega", "galpón"}
 TYPE_PTS = [("derechos", 3), ("casa", 15), ("departamento", 15), ("edificio", 14), ("local", 14), ("oficina", 13),
             ("terreno", 12), ("lote", 12), ("finca", 10), ("hacienda", 10), ("terrestre", 8), ("moto", 6)]
@@ -93,6 +95,11 @@ def score_all(lots: list[dict], reauctions: dict | None = None) -> list[dict]:
                 if ratio >= 1.3:
                     why.append(f"${p:,.0f}/m2 vs peer median ${med:,.0f}/m2")
 
+        if g[0] == "vehicle":  # no $/m2 for vehicles: value comes from age and mileage
+            v = vehicles.details(l.get("description"))
+            pts_val, note = vehicles.score_pts(v["year"], v["km"])
+            if note:
+                why.append(note)
         t = (l["type"] or "").lower()
         pts_type = next((v for k, v in TYPE_PTS if k in t), 5)
         pts_llm = f["llm_score"] * 2.5 if f.get("llm_score") is not None else 12.5

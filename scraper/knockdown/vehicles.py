@@ -85,3 +85,39 @@ def details(description: str | None) -> dict:
     t = re.sub(r"(?<=[0-9a-z])(ano|placa|marca|modelo|clase|color|chasis|motor|numero|tipo)(?=\s|:)", r" \1", t)
     mk, md = make_model(t)
     return {"year": year(t), "km": km(t), "make": mk.title() if mk else None, "model": md.upper() if md else None}
+
+
+def age(y: int | None) -> int | None:
+    return max(0, date.today().year - y) if y else None
+
+
+def recon_pct(y: int | None, k: int | None) -> tuple[float, str]:
+    """Reconditioning reserve as a share of resale value. The court appraiser already prices visible condition,
+    so this only covers what an inspection misses (tyres, brakes, clutch, timing belt, papers), which grows with
+    age and mileage; an unknown year is treated as middle-aged."""
+    a = age(y)
+    pct = 0.06 if a is None else 0.01 if a <= 5 else 0.03 if a <= 10 else 0.06 if a <= 15 else 0.10
+    why = "year not stated" if a is None else f"{a} years old"
+    if k is not None and k > 300_000:
+        pct += 0.08
+        why += f", {k:,} km"
+    elif k is not None and k > 200_000:
+        pct += 0.04
+        why += f", {k:,} km"
+    return min(pct, 0.25), why
+
+
+def score_pts(y: int | None, k: int | None) -> tuple[float, str | None]:
+    """Value points (0-35 scale, 15 = par) for a vehicle from age and mileage."""
+    a = age(y)
+    pts = 11.0 if a is None else 23.0 if a <= 5 else 18.0 if a <= 10 else 12.0 if a <= 15 else 7.0
+    note = None if a is None else f"{y} model ({a} yrs)"
+    if k is not None and a:
+        per_year = k / max(a, 1)
+        if per_year < 15_000:
+            pts += 3
+            note = f"{note}, low mileage ({k:,} km)"
+        elif per_year > 30_000 or k > 250_000:
+            pts -= 4
+            note = f"{note}, high mileage ({k:,} km)"
+    return max(0.0, min(35.0, pts)), note

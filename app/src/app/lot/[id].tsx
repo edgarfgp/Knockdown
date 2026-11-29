@@ -188,8 +188,8 @@ function Calculator({ lot }: { lot: Lot }) {
   const [possession, setPossession] = useState(String(Math.round(lot.possession_cost ?? 0)));
   const [premium, setPremium] = useState(lot.premium_pct != null ? String(lot.premium_pct) : lot.base_pct != null && lot.base_pct < 100 ? '1.5' : '5');
   useEffect(() => {  // start from your saved numbers
-    readInvestor().then((i) => { setMargin(String(i.margin + (lot.needs_lawyer ? i.risky_add : 0))); setClosing(String(i.closing)); });
-  }, [lot.needs_lawyer]);
+    readInvestor().then((i) => { setMargin(String(i.margin + (lot.needs_lawyer ? i.risky_add : 0))); setClosing(String(lot.type_group === 'vehicle' ? i.vehicle_closing : i.closing)); });
+  }, [lot.needs_lawyer, lot.type_group]);
   const [payment, setPayment] = useState<'contado' | 'plazo'>('contado');
   const [rent, setRent] = useState('');
 
@@ -211,7 +211,7 @@ function Calculator({ lot }: { lot: Lot }) {
         <Field label="Closing costs" suffix="%" value={closing} onChangeText={setClosing} keyboardType="numeric" />
       </Row>
       <Row wrap gap={S.md}>
-        <Field label="Repairs" prefix="$" value={repairs} onChangeText={setRepairs} keyboardType="numeric" />
+        <Field label={lot.type_group === 'vehicle' ? 'Reconditioning' : 'Repairs'} prefix="$" value={repairs} onChangeText={setRepairs} keyboardType="numeric" />
         <Field label="Eviction / holding" prefix="$" value={possession} onChangeText={setPossession} keyboardType="numeric" />
         <Field label="Premium over min" suffix="%" value={premium} onChangeText={setPremium} keyboardType="numeric" />
       </Row>

@@ -8,11 +8,12 @@ export type Investor = {
   margin: number;        // % profit you want on resale value, after all costs
   risky_add: number;     // extra % for lots with legal problems (shared ownership, squatters, disputes)
   closing: number;       // % on top of the price: transfer tax, registry, notary, lawyer
+  vehicle_closing: number;  // same for vehicles: transfer tax, matrícula, lawyer
   max_price: number | null;  // hide lots whose minimum bid is above this
   budget: number | null;     // total you can commit across planned bids
 };
 
-export const DEFAULT_INVESTOR: Investor = { margin: 20, risky_add: 10, closing: 4, max_price: null, budget: null };
+export const DEFAULT_INVESTOR: Investor = { margin: 20, risky_add: 10, closing: 4, vehicle_closing: 2, max_price: null, budget: null };
 const KEY = 'kd.investor';
 
 export async function readInvestor(): Promise<Investor> {
@@ -30,7 +31,8 @@ export function rescore(l: Lot, inv: Investor): Lot {
   if (l.premium_pct == null || l.market_value_est == null || l.base_value == null) return l;  // older snapshot
   const r = calcBid({
     legalMin: l.base_value, marketValue: l.market_value_est,
-    marginPct: inv.margin + (l.needs_lawyer ? inv.risky_add : 0), closingPct: inv.closing,
+    marginPct: inv.margin + (l.needs_lawyer ? inv.risky_add : 0),
+    closingPct: l.type_group === 'vehicle' ? inv.vehicle_closing : inv.closing,
     repairs: l.repairs ?? 0, possession: l.possession_cost ?? 0, premiumPct: l.premium_pct, payment: 'contado',
   });
   return {

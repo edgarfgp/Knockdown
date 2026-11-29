@@ -14,9 +14,12 @@ import json
 import math
 import os
 
+from . import vehicles
+
 CONFIG = {
     "target_margin": 0.20,          # profit you want vs market value after all costs
     "closing_costs_pct": 0.04,      # alcabala ~1%, registro, legal fees, notary, pending predial
+    "vehicle_closing_costs_pct": 0.02,  # vehicles: transfer tax 1%, matrícula, lawyer
     "market_factor": 1.0,           # market value / judicial appraisal; raise if appraisals run low
     "market_ppm2": {},              # optional {"LOJA/LOJA/built": 650, "PICHINCHA/QUITO/land": 180}
     "repairs_pct": {"poor": 0.15, "ruin": 0.35, "fair": 0.05},
@@ -62,6 +65,11 @@ def market_value(lot: dict, cfg: dict) -> tuple[float, str]:
     return own, f"appraisal x {cfg['market_factor']}"
 
 
+def _is_vehicle(lot: dict) -> bool:
+    from .score import lot_group
+    return lot_group(lot) == "vehicle"
+
+
 def calc(lot: dict, cfg: dict) -> dict:
     f = lot.get("features") or {}
     flags = set(f.get("red_flags", []))
@@ -72,8 +80,13 @@ def calc(lot: dict, cfg: dict) -> dict:
     repairs = mv * cfg["repairs_pct"].get(f.get("condition") or "", 0)
     if not f.get("condition") and "poor_condition" in flags:
         repairs = mv * cfg["repairs_pct"]["poor"]
+    if _is_vehicle(lot):
+        v = vehicles.details(lot.get("description"))
+        pct, _ = vehicles.recon_pct(v["year"], v["km"])
+        repairs = max(repairs, mv * pct)  # age and mileage: reconditioning reserve
     possession = mv * cfg["occupied_cost_pct"] if flags & {"occupied", "invasion"} else 0
-    max_bid = (mv * (1 - margin) - repairs - possession) / (1 + cfg["closing_costs_pct"])
+    closing = cfg["vehicle_closing_costs_pct"] if _is_vehicle(lot) else cfg["closing_costs_pct"]
+    max_bid = (mv * (1 - margin) - repairs - possession) / (1 + closing)
 
     rnd = (lot.get("round") or "").lower()
     premium = next((v for k, v in cfg["premium_by_round"].items() if k in rnd), 0.02)
@@ -91,7 +104,7 @@ def calc(lot: dict, cfg: dict) -> dict:
         verdict, suggested = "BID (thin)", _round_up_odd(legal_min)
         if suggested > max_bid:
             suggested = math.ceil(legal_min)
-    total_cost = suggested * (1 + cfg["closing_costs_pct"]) + repairs + possession if suggested else None
+    total_cost = suggested * (1 + closing) + repairs + possession if suggested else None
     return {
         "legal_min_bid": round(legal_min, 2),
         "market_value_est": round(mv, 2),
