@@ -2,36 +2,74 @@ import { usePathname } from 'expo-router';
 import { Tabs, TabList, TabSlot, TabTrigger, TabTriggerSlotProps } from 'expo-router/ui';
 import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { C, F, MaxWidth, S } from '@/constants/theme';
 
 import { T } from './ui';
 
+const TABS = [
+  { name: 'index', href: '/', label: 'Board' },
+  { name: 'scenarios', href: '/scenarios', label: 'Scenarios' },
+  { name: 'applications', href: '/applications', label: 'My lots' },
+  { name: 'settings', href: '/settings', label: 'Settings' },
+] as const;
+
 export default function AppTabs() {
   const { width } = useWindowDimensions();
-  // Tabs only discovers TabTriggers that are direct children of the TabList's view, so the bar is one flat
+  const insets = useSafeAreaInsets();
+  const phone = width < 700;
+  // Tabs only discovers TabTriggers that are direct children of the TabList's view, so each bar is one flat
   // row: centring to MaxWidth is done with padding instead of wrapper Views.
   const pad = Math.max(S.lg, (width - MaxWidth) / 2 + S.lg);
+  const brand = (
+    <View style={styles.brand}>
+      <T style={styles.brandMark}>K</T>
+      <View>
+        <T style={styles.brandText}>Knockdown.</T>
+        <T style={styles.brandSub}>ECUADOR · PROPERTY AUCTIONS</T>
+      </View>
+    </View>
+  );
+  if (phone) {
+    // phones: slim brand strip on top, thumb-reachable tab bar at the bottom
+    return (
+      <Tabs>
+        <View style={[styles.top, { paddingHorizontal: S.lg }]}>{brand}</View>
+        <TabSlot style={{ flex: 1 }} />
+        <TabList asChild>
+          <View style={StyleSheet.flatten([styles.bottom, { paddingBottom: Math.max(insets.bottom, 6) }])}>
+            {TABS.map((t) => (
+              <TabTrigger key={t.name} name={t.name} href={t.href} asChild><BottomButton path={t.href}>{t.label}</BottomButton></TabTrigger>
+            ))}
+          </View>
+        </TabList>
+      </Tabs>
+    );
+  }
   return (
     <Tabs>
       <TabList asChild>
         <View style={StyleSheet.flatten([styles.bar, { paddingHorizontal: pad }])}>
-          <View style={styles.brand}>
-            <T style={styles.brandMark}>K</T>
-            <View>
-              <T style={styles.brandText}>Knockdown.</T>
-              <T style={styles.brandSub}>ECUADOR · PROPERTY AUCTIONS</T>
-            </View>
-          </View>
+          {brand}
           <View style={{ flexGrow: 1 }} />
-          <TabTrigger name="index" href="/" asChild><TabButton path="/">Board</TabButton></TabTrigger>
-          <TabTrigger name="scenarios" href="/scenarios" asChild><TabButton path="/scenarios">Scenarios</TabButton></TabTrigger>
-          <TabTrigger name="applications" href="/applications" asChild><TabButton path="/applications">My lots</TabButton></TabTrigger>
-          <TabTrigger name="settings" href="/settings" asChild><TabButton path="/settings">Settings</TabButton></TabTrigger>
+          {TABS.map((t) => (
+            <TabTrigger key={t.name} name={t.name} href={t.href} asChild><TabButton path={t.href}>{t.label}</TabButton></TabTrigger>
+          ))}
         </View>
       </TabList>
       <TabSlot style={{ flex: 1 }} />
     </Tabs>
+  );
+}
+
+function BottomButton({ children, isFocused: _f, ref: _ref, path, ...props }: TabTriggerSlotProps & { path: string }) {
+  const isFocused = usePathname() === path;
+  return (
+    <Pressable {...(props as any)} style={styles.bottomTab}>
+      <View style={[styles.dot, isFocused && { backgroundColor: C.ink }]} />
+      <T style={[styles.bottomText, isFocused && { color: C.ink, fontFamily: F.bodySemi }]}>{children}</T>
+    </Pressable>
   );
 }
 
@@ -47,6 +85,11 @@ function TabButton({ children, isFocused: _f, ref: _ref, path, ...props }: TabTr
 }
 
 const styles = StyleSheet.create({
+  top: { backgroundColor: C.paper, borderBottomWidth: 1, borderBottomColor: C.ink, paddingVertical: S.sm },
+  bottom: { flexDirection: 'row', backgroundColor: C.paper, borderTopWidth: 1, borderTopColor: C.ink, paddingTop: 6 },
+  bottomTab: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 6 },
+  bottomText: { fontFamily: F.bodyMed, fontSize: 13, color: C.inkFaint },
+  dot: { width: 18, height: 3, borderRadius: 2, backgroundColor: 'transparent' },
   bar: { backgroundColor: C.paper, borderBottomWidth: 1, borderBottomColor: C.ink, paddingVertical: S.md, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, rowGap: S.sm },
   brand: { flexDirection: 'row', alignItems: 'center', gap: S.sm },
   brandMark: { fontFamily: F.display, fontSize: 22, color: C.paper, backgroundColor: C.ink, width: 36, height: 36, lineHeight: 36, textAlign: 'center', borderRadius: 4 },

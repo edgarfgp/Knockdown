@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { C, F, R, S } from '@/constants/theme';
-import { BORDER_LABEL, compactUsd, photoUri, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd, vehicleFacts, vehicleName } from '@/lib/format';
+import { BORDER_LABEL, compactUsd, daysUntil, FLAG_LABEL, inDays, photoUri, shortDate, sourceLabel, title, typeLabel, usd, vehicleFacts, vehicleName } from '@/lib/format';
 import type { Lot } from '@/lib/types';
 
 import { SaveButton } from './save-button';
@@ -23,7 +23,7 @@ export function LotCard({ lot, width, onSaveChange }: { lot: Lot; width: number 
         <View style={styles.media}>
           {lot.photo_url
             ? <Image source={photoUri(lot.photo_url)} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
-            : <View style={styles.placeholder}><T style={styles.placeholderText}>{(lot.type || '?').slice(0, 2).toUpperCase()}</T></View>}
+            : <View style={styles.placeholder}><T style={styles.placeholderText}>{typeLabel(lot.type).slice(0, 2).toUpperCase()}</T></View>}
           <View style={styles.mediaTop}>
             <View style={styles.sourcePill}><T style={styles.sourceText}>{sourceLabel(lot.source, lot.institution)}</T></View>
             {lot.score != null && <View style={styles.score}><T style={styles.scoreText}>{Math.round(lot.score)}</T></View>}
@@ -34,7 +34,7 @@ export function LotCard({ lot, width, onSaveChange }: { lot: Lot; width: number 
         <View style={{ padding: S.md, gap: S.sm, flex: 1 }}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <T variant="h3" numberOfLines={1}>{lot.type_group === 'vehicle' && vehicleName(lot) ? vehicleName(lot) : lot.type}{lot.built_m2 ? ` · ${Math.round(lot.built_m2)} m²` : lot.land_m2 ? ` · ${Math.round(lot.land_m2).toLocaleString('en-US')} m²` : ''}</T>
+              <T variant="h3" numberOfLines={1}>{lot.type_group === 'vehicle' && vehicleName(lot) ? vehicleName(lot) : typeLabel(lot.type)}{lot.built_m2 ? ` · ${Math.round(lot.built_m2)} m²` : lot.land_m2 ? ` · ${Math.round(lot.land_m2).toLocaleString('en-US')} m²` : ''}</T>
               <T variant="small" numberOfLines={1}>{title(lot.canton)}, {title(lot.province)}</T>
               {lot.type_group === 'vehicle' && <T variant="small" numberOfLines={1} style={{ color: C.ink }}>{vehicleFacts(lot)}</T>}
               {!lot.built_m2 && !lot.land_m2 && lot.type_group !== 'vehicle' && <T variant="small" style={{ color: C.inkFaint, fontStyle: 'italic' }}>Size not stated</T>}
@@ -49,7 +49,7 @@ export function LotCard({ lot, width, onSaveChange }: { lot: Lot; width: number 
             </View>
             {lot.suggested_bid != null && (
               <View>
-                <Eyebrow color={C.bid}>Bid</Eyebrow>
+                <Eyebrow color={C.bid}>Offer</Eyebrow>
                 <T style={[styles.priceSm, { color: C.bid }]}>{compactUsd(lot.suggested_bid)}</T>
               </View>
             )}
@@ -61,7 +61,6 @@ export function LotCard({ lot, width, onSaveChange }: { lot: Lot; width: number 
             )}
           </Row>
 
-          <View style={{ flex: 1 }} />
           <Row style={{ justifyContent: 'space-between' }}>
             <T style={[styles.date, urgent && { color: C.alert }]}>{shortDate(lot.auction_date)} · {inDays(days)}</T>
             {lot.application_status && <T style={styles.tracking}>● {lot.application_status.replace('_', ' ')}</T>}
@@ -82,7 +81,7 @@ export function LotCard({ lot, width, onSaveChange }: { lot: Lot; width: number 
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.rule, overflow: 'hidden', minHeight: 330 },
+  card: { flex: 1, backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.rule, overflow: 'hidden' },
   hover: { borderColor: C.ink, transform: [{ translateY: -2 }] },
   media: { height: 150, backgroundColor: C.paperDeep },
   placeholder: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.paperDeep },

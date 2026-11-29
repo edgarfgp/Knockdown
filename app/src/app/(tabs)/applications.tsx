@@ -8,7 +8,7 @@ import { LotCard } from '@/components/lot-card';
 import { Button, Card, Chip, Empty, ErrorBox, Eyebrow, Field, Figure, Loading, Row, Screen, T } from '@/components/ui';
 import { C, F, MaxWidth, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
-import { daysUntil, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
+import { daysUntil, inDays, shortDate, sourceLabel, title, typeLabel, usd } from '@/lib/format';
 import { readInvestor } from '@/lib/investor';
 import type { Application, WatchEntry } from '@/lib/types';
 
@@ -104,7 +104,7 @@ function WatchItem({ w, width, onRemoved }: { w: WatchEntry; width: number; onRe
     return (
       <Card style={{ width, gap: S.sm, opacity: 0.85 }}>
         <T variant="eyebrow">{sourceLabel(l.source, l.institution)} · {l.code}</T>
-        <T variant="h3">{l.type} · {title(l.canton)}</T>
+        <T variant="h3">{typeLabel(l.type)} · {title(l.canton)}</T>
         <T variant="small">{title(l.province)} · was {usd(l.base_value)} on {shortDate(l.auction_date)}</T>
         <T style={{ color: C.alert }}>{notes[0].text}</T>
         <Row><Button kind="ghost" label="Remove" onPress={async () => { await api.unwatch(w.lot_id); onRemoved(); }} /></Row>
@@ -139,7 +139,7 @@ function AppCard({ a, patch, onDelete }: { a: Application; patch: (id: string, b
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }} wrap>
           <View style={{ flex: 1, minWidth: 220, gap: 2 }}>
             <T variant="eyebrow">{sourceLabel(lot.source, lot.institution)} · {lot.code}</T>
-            <T variant="h2">{lot.type} · {title(lot.canton)}</T>
+            <T variant="h2">{typeLabel(lot.type)} · {title(lot.canton)}</T>
             <T variant="small">{title(lot.province)} · auction {shortDate(lot.auction_date)} ({inDays(d)})</T>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}>

@@ -70,7 +70,7 @@ export default function Board() {
   const cardW = cols === 1 ? inner : (inner - gap * (cols - 1)) / cols;
 
   const sync = facets.data?.last_sync;
-  const activeCount = Object.entries(filters).filter(([k, v]) => !['q', 'province', 'canton'].includes(k) && v !== undefined && v !== false && v !== '').length;
+  const activeCount = Object.entries(filters).filter(([k, v]) => !['q', 'province', 'canton', 'institution'].includes(k) && v !== undefined && v !== false && v !== '').length;
   const totals = useMemo(() => facets.data?.sources.reduce((a, s) => a + s.n, 0) ?? 0, [facets.data]);
 
   const saveScenario = async () => {
@@ -84,20 +84,9 @@ export default function Board() {
     <Screen onEndReached={view === 'list' ? loadMore : undefined}>
       {/* masthead */}
       <View style={styles.mast}>
-        <View style={{ flex: 1, minWidth: 260, gap: 6 }}>
-          <Eyebrow>Live board · {sync ? `synced ${shortDate(sync.updated_at)}` : 'not synced yet'}</Eyebrow>
-          <T variant="display">{total.toLocaleString('en-US')} <T variant="display" style={{ color: C.inkFaint }}>lots</T></T>
-          <T variant="small">{totals.toLocaleString('en-US')} upcoming auctions across {facets.data?.sources.length ?? 0} sources. Filtered by your current view.</T>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ alignSelf: 'flex-end', maxWidth: '100%' }} contentContainerStyle={{ gap: 6 }}>
-          {facets.data?.sources.map((s) => {
-            const on = filters.source === s.source && filters.institution === (s.institution ?? undefined);
-            return (
-              <Chip key={s.source + s.institution} label={s.institution ?? s.source} count={s.n} active={on}
-                onPress={() => set(on ? { source: undefined, institution: undefined } : { source: s.source, institution: s.institution ?? undefined })} />
-            );
-          })}
-        </ScrollView>
+        <Eyebrow>Live board · {sync ? `synced ${shortDate(sync.updated_at)}` : 'not synced yet'}</Eyebrow>
+        <T variant="display">{total.toLocaleString('en-US')} <T variant="display" style={{ color: C.inkFaint }}>lots</T></T>
+        <T variant="small">of {totals.toLocaleString('en-US')} upcoming auctions from the courts, BIESS and CFN</T>
       </View>
 
       {/* scenario strip */}
@@ -120,6 +109,9 @@ export default function Board() {
         </Row>
         {showFilters && (
           <View style={{ gap: S.md }}>
+            <FilterRow label="Sort by">
+              {SORTS.map(([k, l]) => <Chip key={k} label={l} active={sort === k} onPress={() => setSort(k)} />)}
+            </FilterRow>
             <FilterRow label="Verdict">
               <Chip label="Worth bidding" active={filters.verdict === 'BID'} onPress={() => toggle('verdict', 'BID')} />
               <Chip label="Pass" active={filters.verdict === 'PASS'} onPress={() => toggle('verdict', 'PASS')} />
@@ -134,30 +126,39 @@ export default function Board() {
                   active={filters.type_group === t.type_group} onPress={() => toggle('type_group', t.type_group)} />
               ))}
             </FilterRow>
-            <FilterRow label="Max price">
+            <FilterRow label="Price and timing">
               {[15000, 30000, 50000, 100000].map((p) => (
                 <Chip key={p} label={`≤ $${p / 1000}k`} active={filters.max_price === p} onPress={() => toggle('max_price', p)} />
               ))}
               <Chip label="Discounted only" active={filters.max_base_pct === 99} onPress={() => toggle('max_base_pct', 99)} />
               <Chip label="Next 14 days" active={filters.days === 14} onPress={() => toggle('days', 14)} />
             </FilterRow>
+            <FilterRow label="Source">
+              {facets.data?.sources.map((src) => {
+                const on = filters.source === src.source && filters.institution === (src.institution ?? undefined);
+                return (
+                  <Chip key={src.source + src.institution} label={src.institution ?? src.source} count={src.n} active={on}
+                    onPress={() => set(on ? { source: undefined, institution: undefined } : { source: src.source, institution: src.institution ?? undefined })} />
+                );
+              })}
+            </FilterRow>
+            <Row gap={6} wrap>
+              <Button kind="ghost" label="Reset" onPress={() => { setFilters({}); setQ(''); setSort('score'); setActiveScenario(null); }} />
+              <Button kind="ghost" label="Save as scenario" onPress={saveScenario} />
+            </Row>
           </View>
         )}
-        <Row wrap gap={6} style={{ justifyContent: 'space-between' }}>
-          <Row wrap gap={6} style={{ flexShrink: 1 }}>
-            <Eyebrow>Sort</Eyebrow>
-            {SORTS.map(([k, l]) => <Chip key={k} label={l} active={sort === k} onPress={() => setSort(k)} />)}
-          </Row>
-          <Row gap={6}>
-            <Button kind="ghost" label="Reset" onPress={() => { setFilters({}); setQ(''); setActiveScenario(null); }} />
-            <Button kind="ghost" label="Save as scenario" onPress={saveScenario} />
-          </Row>
-        </Row>
       </View>
 
       <Row gap={6} style={{ alignItems: 'center' }}>
         <Chip label="List" active={view === 'list'} onPress={() => setView('list')} />
         <Chip label="Map" active={view === 'map'} onPress={() => setView('map')} />
+        <View style={{ flex: 1 }} />
+        {view === 'list' && (
+          <Pressable onPress={() => setShowFilters(true)} hitSlop={8}>
+            <T variant="small">Sorted by <T variant="small" style={{ color: C.ink, fontFamily: F.bodySemi }}>{SORTS.find(([k]) => k === sort)?.[1]}</T></T>
+          </Pressable>
+        )}
       </Row>
 
       {view === 'map' ? <BoardMap filters={filters} />
@@ -188,7 +189,7 @@ function FilterRow({ label, children }: { label: string; children: React.ReactNo
 }
 
 const styles = StyleSheet.create({
-  mast: { flexDirection: 'row', flexWrap: 'wrap', gap: S.lg, justifyContent: 'space-between', borderBottomWidth: 3, borderBottomColor: C.ink, paddingBottom: S.lg },
+  mast: { gap: 6, borderBottomWidth: 3, borderBottomColor: C.ink, paddingBottom: S.lg },
   panel: { gap: S.md, backgroundColor: C.card, borderWidth: 1, borderColor: C.rule, borderRadius: R.lg, padding: S.md },
   search: { flex: 1, fontFamily: F.body, fontSize: 16, color: C.ink, borderWidth: 1, borderColor: C.rule, borderRadius: R.sm, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: C.paper, outlineStyle: 'none' } as any,
   filterBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: R.sm, borderWidth: 1, borderColor: C.ink },

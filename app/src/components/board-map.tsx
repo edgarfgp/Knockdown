@@ -4,7 +4,7 @@ import { Link } from 'expo-router';
 import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { C, F, R, S } from '@/constants/theme';
-import { photoUri, title, usd } from '@/lib/format';
+import { photoUri, title, typeLabel, usd, vehicleName } from '@/lib/format';
 import { api, useApi } from '@/lib/api';
 import { googleMapsUrl, type Precision, toPoints } from '@/lib/map';
 import { DATA_URL } from '@/lib/static-backend';
@@ -77,7 +77,7 @@ function SelectedLot({ lot, onClose }: { lot: Lot; onClose: () => void }) {
         <Pressable style={{ flexDirection: 'row', gap: S.sm, flex: 1 }}>
           {photo ? <Image source={photoUri(photo)} style={styles.thumb} contentFit="cover" /> : <View style={[styles.thumb, { backgroundColor: C.paperDeep }]} />}
           <View style={{ flex: 1, gap: 2 }}>
-            <T variant="bodyMed" numberOfLines={1}>{lot.type} · {title(lot.canton)}</T>
+            <T variant="bodyMed" numberOfLines={1}>{lot.type_group === 'vehicle' && vehicleName(lot) ? vehicleName(lot) : typeLabel(lot.type)} · {title(lot.canton)}</T>
             <T variant="small" numberOfLines={1}>{PRECISION_SHORT[(lot.geo ?? 'canton') as Precision]}</T>
             <Row gap={S.sm} style={{ alignItems: 'center' }}>
               <T style={styles.price}>{usd(lot.base_value)}</T>

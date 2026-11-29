@@ -67,3 +67,21 @@ export const vehicleName = (l: { make?: string | null; model?: string | null }) 
 /** Always both, so a missing figure is visible: "2013 · 173,891 km", "2013 · km not stated". */
 export const vehicleFacts = (l: { year?: number | null; km?: number | null }) =>
   `${l.year ?? 'Year not stated'} · ${l.km != null ? `${l.km.toLocaleString('en-US')} km` : 'km not stated'}`;
+
+// The portals are in Spanish; the app speaks English.
+const TYPE_EN: Record<string, string> = {
+  casa: 'House', terreno: 'Land', 'terrestre liviano': 'Car / light vehicle', 'terrestre pesado': 'Truck / heavy vehicle',
+  'derechos y acciones': 'Shared ownership', departamento: 'Apartment', finca: 'Farm', edificio: 'Building',
+  inmueble: 'Property', oficina: 'Office', bodega: 'Storage unit', muebles: 'Furniture', mueble: 'Furniture',
+  motos: 'Motorbike', acuaticos: 'Boat', 'acuáticos': 'Boat', maquinaria: 'Machinery', parqueadero: 'Parking space',
+  hacienda: 'Estate', camaronera: 'Shrimp farm', 'galpón': 'Warehouse', galpon: 'Warehouse', local: 'Shop',
+  'local comercial': 'Shop', lote: 'Plot', solar: 'Plot', quinta: 'Country house',
+};
+export const typeLabel = (t: string | null | undefined) => (t ? TYPE_EN[t.toLowerCase().trim()] ?? t : 'Lot');
+
+const ROUND_EN: [RegExp, string][] = [
+  [/primer|1s\b|^1/i, '1st round'], [/segund|2s\b|^2/i, '2nd round'], [/tercer|3s\b|^3/i, '3rd round'],
+  [/cuart|^4/i, '4th round'], [/quint|^5/i, '5th round'],
+];
+/** "Tercer Señalamiento" -> "3rd round" (each unsold round can lower the minimum bid). */
+export const roundLabel = (r: string | null | undefined) => (r ? ROUND_EN.find(([re]) => re.test(r))?.[1] ?? r : null);

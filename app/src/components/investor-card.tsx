@@ -64,7 +64,7 @@ export function InvestorCard() {
         <Field label="Target margin" suffix="%" value={f.margin} onChangeText={set('margin')} keyboardType="numeric" />
         <Field label="Extra for risky lots" suffix="%" value={f.risky_add} onChangeText={set('risky_add')} keyboardType="numeric" />
         <Field label="Closing costs" suffix="%" value={f.closing} onChangeText={set('closing')} keyboardType="numeric" />
-        <Field label="Vehicle closing costs" suffix="%" value={f.vehicle_closing} onChangeText={set('vehicle_closing')} keyboardType="numeric" />
+        <Field label="Vehicle closing" suffix="%" value={f.vehicle_closing} onChangeText={set('vehicle_closing')} keyboardType="numeric" />
       </Row>
       <Row wrap gap={S.md}>
         <Field label="Max price per lot" prefix="$" value={f.max_price} onChangeText={set('max_price')} keyboardType="numeric" placeholder="No limit" />

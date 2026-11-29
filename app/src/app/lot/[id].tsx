@@ -6,12 +6,12 @@ import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'reac
 import { LotMiniMap } from '@/components/lot-mini-map';
 import { PhotoGallery } from '@/components/photo-gallery';
 import { SaveButton } from '@/components/save-button';
-import { Button, Card, Chip, ErrorBox, Eyebrow, Field, Figure, Loading, Row, Rule, Screen, Stamp, T } from '@/components/ui';
+import { Button, Card, Chip, Empty, ErrorBox, Eyebrow, Field, Figure, Loading, Row, Rule, Screen, Stamp, T } from '@/components/ui';
 import { C, F, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
 import { calcBid, rentalView } from '@/lib/bid';
 import { readInvestor } from '@/lib/investor';
-import { BORDER_LABEL, compactUsd, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd, vehicleFacts, vehicleName } from '@/lib/format';
+import { BORDER_LABEL, compactUsd, daysUntil, FLAG_LABEL, inDays, roundLabel, shortDate, sourceLabel, title, typeLabel, usd, vehicleFacts, vehicleName } from '@/lib/format';
 import type { Lot } from '@/lib/types';
 
 export default function LotScreen() {
@@ -20,11 +20,60 @@ export default function LotScreen() {
   const { width } = useWindowDimensions();
   const wide = width >= 900;
 
+  if (error && /not found/i.test(error.message)) return (
+    <Screen>
+      <Empty title="This lot is no longer listed" body="It has been auctioned, withdrawn or moved past its deadline. If you saved it, it stays in My lots with its last known details." />
+      <View style={{ alignItems: 'center' }}><Button label="Back to the board" onPress={() => router.replace('/')} /></View>
+    </Screen>
+  );
   if (error) return <Screen><ErrorBox error={error} onRetry={refetch} /></Screen>;
   if (loading || !data) return <Screen><Loading /></Screen>;
   const { lot, comparables, area_stats, application } = data;
   const flags = lot.flags ? lot.flags.split(', ').filter(Boolean) : [];
   const positives = lot.positives ? lot.positives.split(', ').filter(Boolean) : [];
+
+  const photos = <PhotoGallery photos={lot.photos?.length ? lot.photos : lot.photo_url ? [lot.photo_url] : []} />;
+  const numbers = (
+    <Card style={{ gap: S.lg }}>
+      <Row wrap gap={S.lg}>
+        <Figure big label="Minimum bid" value={usd(lot.base_value)} sub={lot.base_pct != null ? `${lot.base_pct}% of ${usd(lot.appraisal)} appraisal` : undefined} />
+        <Figure big label="Suggested offer" value={usd(lot.suggested_bid)} tone={C.bid} sub={lot.max_bid != null ? `walk away above ${usd(lot.max_bid)}` : undefined} />
+      </Row>
+      <Rule style={{ marginVertical: 0 }} />
+      <Row wrap gap={S.lg}>
+        <Figure label="Deposit 10%" value={usd(lot.deposit)} sub={lot.deposit_instalments ? `${usd(lot.deposit_instalments)} if paying in instalments` : undefined} />
+        <Figure label="Est. market value" value={compactUsd(lot.market_value_est)} sub={lot.market_basis ?? undefined} />
+        <Figure label="Est. upside" value={compactUsd(lot.est_profit)} tone={(lot.est_profit ?? 0) > 0 ? C.bid : C.alert} sub={lot.est_total_cost ? `all-in cost ${compactUsd(lot.est_total_cost)}` : undefined} />
+      </Row>
+    </Card>
+  );
+  const plan = <ApplyCard lot={lot} application={application} onChange={refetch} />;
+  const border = lot.border_zone ? <BorderCard zone={lot.border_zone} canton={lot.canton} /> : null;
+  const why = (
+    <Card style={{ gap: S.md }}>
+      <Eyebrow>Why this score</Eyebrow>
+      {lot.why ? lot.why.split('; ').map((w) => <Line key={w} tone={C.bid} text={w} />) : <T variant="small">No standout signals.</T>}
+      {positives.map((p) => <Line key={p} tone={C.bid} text={p.replace(/_/g, ' ')} />)}
+      {flags.length > 0 && <Eyebrow color={C.alert}>Risks</Eyebrow>}
+      {flags.map((f) => <Line key={f} tone={C.alert} text={FLAG_LABEL[f] ?? f} />)}
+      {!!lot.needs_lawyer && <T variant="small" style={{ color: C.alert }}>Get a lawyer to review title and possession before bidding.</T>}
+      {(lot.times_listed ?? 1) > 1 && <T variant="small">Listed {lot.times_listed} times: it went unsold before, so expect little competition.</T>}
+    </Card>
+  );
+  const area = lot.type_group === 'vehicle' ? null : (
+    <Card style={{ gap: S.md }}>
+      <Eyebrow>Area check · {title(lot.canton)}</Eyebrow>
+      {area_stats?.n ? (
+        <Row wrap gap={S.lg}>
+          <Figure label="This lot $/m²" value={lot.ppm2 ? usd(lot.ppm2) : '—'} />
+          <Figure label="Local avg $/m²" value={area_stats.avg_ppm2 ? usd(area_stats.avg_ppm2) : '—'} sub={`${area_stats.n} similar lots`} />
+        </Row>
+      ) : <T variant="small">Not enough similar lots with a known area here yet.</T>}
+      <Eyebrow>Comparable lots</Eyebrow>
+      {comparables.length ? comparables.map((c) => <CompRow key={c.id} lot={c} />) : <T variant="small">None nearby.</T>}
+    </Card>
+  );
+  const appraisal = <Appraisal lot={lot} />;
 
   return (
     <Screen>
@@ -36,92 +85,39 @@ export default function LotScreen() {
       )}
       {/* headline */}
       <View style={styles.head}>
-        <View style={{ flex: 1, minWidth: 280, gap: 6 }}>
-          <Row gap={8} wrap>
+        <View style={{ flex: 1, minWidth: 260, gap: 6 }}>
+          <Row gap={8} wrap style={{ alignItems: 'center' }}>
             <View style={styles.src}><T style={styles.srcText}>{sourceLabel(lot.source, lot.institution)}</T></View>
-            <T variant="eyebrow">{lot.code}{lot.round ? ` · ${lot.round}` : ''}</T>
+            <T variant="eyebrow">{lot.code}{lot.round ? ` · ${roundLabel(lot.round)}` : ''}</T>
           </Row>
-          <T variant="h1">{lot.type}{lot.built_m2 ? ` · ${Math.round(lot.built_m2)} m² built` : ''}{lot.land_m2 ? ` · ${Math.round(lot.land_m2).toLocaleString('en-US')} m² land` : ''}</T>
-          {lot.type_group === 'vehicle' && (
-            <T variant="h3" style={{ color: C.inkSoft }}>{[vehicleName(lot), vehicleFacts(lot)].filter(Boolean).join(' · ')}</T>
-          )}
+          <T variant="h1">{lot.type_group === 'vehicle' && vehicleName(lot) ? vehicleName(lot) : typeLabel(lot.type)}{lot.built_m2 ? ` · ${Math.round(lot.built_m2)} m² built` : ''}{lot.land_m2 ? ` · ${Math.round(lot.land_m2).toLocaleString('en-US')} m² land` : ''}</T>
+          {lot.type_group === 'vehicle' && <T variant="h3" style={{ color: C.inkSoft }}>{typeLabel(lot.type)} · {vehicleFacts(lot)}</T>}
           <T variant="bodyMed" style={{ color: C.inkSoft }}>{[lot.parish, lot.canton, lot.province].filter(Boolean).map(title).join(' · ')}</T>
           {lot.address ? <T variant="small">{lot.address}</T> : null}
         </View>
-        <View style={{ alignItems: 'flex-end', gap: S.sm }}>
-          <Stamp verdict={lot.verdict} size="lg" />
+        <View style={wide ? { alignItems: 'flex-end', gap: S.sm } : { flexDirection: 'row', alignItems: 'center', gap: S.md, width: '100%' }}>
+          <Stamp verdict={lot.verdict} size={wide ? 'lg' : 'md'} />
           {lot.score != null && <T style={{ fontFamily: F.monoBold, fontSize: 14, color: C.inkSoft }}>SCORE {Math.round(lot.score)}/100</T>}
+          {!wide && <View style={{ flex: 1 }} />}
           {!application && <SaveButton lotId={lot.id} saved={!!lot.watched} />}
         </View>
       </View>
 
-      <View style={[styles.cols, !wide && { flexDirection: 'column' }]}>
-        {/* left column */}
-        <View style={{ flex: wide ? 1.35 : undefined, gap: S.lg }}>
-          <PhotoGallery photos={lot.photos?.length ? lot.photos : lot.photo_url ? [lot.photo_url] : []} />
-
-          <Card style={{ gap: S.lg }}>
-            <Row wrap gap={S.lg}>
-              <Figure big label="Minimum bid" value={usd(lot.base_value)} sub={lot.base_pct != null ? `${lot.base_pct}% of ${usd(lot.appraisal)} appraisal` : undefined} />
-              <Figure big label="Suggested bid" value={usd(lot.suggested_bid)} tone={C.bid} sub={lot.max_bid != null ? `walk away above ${usd(lot.max_bid)}` : undefined} />
-            </Row>
-            <Rule style={{ marginVertical: 0 }} />
-            <Row wrap gap={S.lg}>
-              <Figure label="Deposit 10%" value={usd(lot.deposit)} sub={lot.deposit_instalments ? `${usd(lot.deposit_instalments)} if paying in instalments` : undefined} />
-              <Figure label="Est. market value" value={compactUsd(lot.market_value_est)} sub={lot.market_basis ?? undefined} />
-              <Figure label="Est. upside" value={compactUsd(lot.est_profit)} tone={(lot.est_profit ?? 0) > 0 ? C.bid : C.alert} sub={lot.est_total_cost ? `all-in cost ${compactUsd(lot.est_total_cost)}` : undefined} />
-            </Row>
-          </Card>
-
-          <Timeline lot={lot} />
-          <Calculator lot={lot} />
-
-          <Card style={{ gap: S.sm }}>
-            <Eyebrow>Appraisal text</Eyebrow>
-            <T style={{ color: C.inkSoft }}>{lot.description || 'No description published.'}</T>
-            <Rule style={{ marginVertical: S.sm }} />
-            <Row wrap gap={S.lg}>
-              {lot.office && <Meta label="Court / office" value={lot.office} />}
-              {lot.case_number && <Meta label="Case" value={lot.case_number} />}
-              {lot.instalments_ok != null && <Meta label="Instalments" value={lot.instalments_ok ? 'Accepted' : 'Cash only'} />}
-            </Row>
-            {lot.source_url && (
-              <View style={{ alignSelf: 'flex-start', marginTop: S.sm }}>
-                <Button kind="ghost" label="Open on the official portal ↗" onPress={() => WebBrowser.openBrowserAsync(lot.source_url!)} />
-              </View>
-            )}
-          </Card>
+      {wide ? (
+        <View style={styles.cols}>
+          <View style={{ flex: 1.35, gap: S.lg }}>
+            {photos}{numbers}<Timeline lot={lot} /><Calculator lot={lot} />{appraisal}
+          </View>
+          <View style={{ flex: 1, gap: S.lg }}>
+            {plan}{border}<LotMiniMap lot={lot} />{why}{area}
+          </View>
         </View>
-
-        {/* right column */}
-        <View style={{ flex: wide ? 1 : undefined, gap: S.lg }}>
-          <ApplyCard lot={lot} application={application} onChange={refetch} />
-          {lot.border_zone && <BorderCard zone={lot.border_zone} canton={lot.canton} />}
-          <LotMiniMap lot={lot} />
-
-          <Card style={{ gap: S.md }}>
-            <Eyebrow>Why this score</Eyebrow>
-            {lot.why ? lot.why.split('; ').map((w) => <Line key={w} tone={C.bid} text={w} />) : <T variant="small">No standout signals.</T>}
-            {positives.map((p) => <Line key={p} tone={C.bid} text={p.replace(/_/g, ' ')} />)}
-            {flags.length > 0 && <Eyebrow color={C.alert}>Risks</Eyebrow>}
-            {flags.map((f) => <Line key={f} tone={C.alert} text={FLAG_LABEL[f] ?? f} />)}
-            {!!lot.needs_lawyer && <T variant="small" style={{ color: C.alert }}>Get a lawyer to review title and possession before bidding.</T>}
-            {(lot.times_listed ?? 1) > 1 && <T variant="small">Listed {lot.times_listed} times: it went unsold before, so expect little competition.</T>}
-          </Card>
-
-          <Card style={{ gap: S.md }}>
-            <Eyebrow>Area check · {title(lot.canton)}</Eyebrow>
-            {area_stats?.n ? (
-              <Row wrap gap={S.lg}>
-                <Figure label="This lot $/m²" value={lot.ppm2 ? usd(lot.ppm2) : '—'} />
-                <Figure label="Local avg $/m²" value={area_stats.avg_ppm2 ? usd(area_stats.avg_ppm2) : '—'} sub={`${area_stats.n} similar lots`} />
-              </Row>
-            ) : <T variant="small">Not enough similar lots with a known area here yet.</T>}
-            <Eyebrow>Comparable lots</Eyebrow>
-            {comparables.length ? comparables.map((c) => <CompRow key={c.id} lot={c} />) : <T variant="small">None nearby.</T>}
-          </Card>
+      ) : (
+        // phone: what decides the bid first, the long court text last
+        <View style={{ gap: S.lg }}>
+          {photos}{numbers}{why}{plan}{border}<Timeline lot={lot} /><LotMiniMap lot={lot} /><Calculator lot={lot} />{area}{appraisal}
         </View>
-      </View>
+      )}
     </Screen>
   );
 }
@@ -142,7 +138,36 @@ function BorderCard({ zone, canton }: { zone: string; canton: string | null }) {
 }
 
 function Meta({ label, value }: { label: string; value: string }) {
-  return <View style={{ gap: 2 }}><Eyebrow>{label}</Eyebrow><T variant="small" style={{ color: C.ink }}>{value}</T></View>;
+  return <View style={{ gap: 2, flexShrink: 1, maxWidth: '100%' }}><Eyebrow>{label}</Eyebrow><T variant="small" style={{ color: C.ink, flexShrink: 1 }}>{title(value)}</T></View>;
+}
+
+/** The court's own text (Spanish), folded to a few lines: it can run to several screens. */
+function Appraisal({ lot }: { lot: Lot }) {
+  const [open, setOpen] = useState(false);
+  const text = lot.description || 'No description published.';
+  const long = text.length > 420;
+  return (
+    <Card style={{ gap: S.sm }}>
+      <Eyebrow>Appraisal text · from the court, in Spanish</Eyebrow>
+      <T style={{ color: C.inkSoft }} numberOfLines={long && !open ? 7 : undefined}>{text}</T>
+      {long && (
+        <Pressable onPress={() => setOpen(!open)} hitSlop={8}>
+          <T style={{ fontFamily: F.bodySemi, color: C.accent }}>{open ? 'Show less' : 'Read the full text'}</T>
+        </Pressable>
+      )}
+      <Rule style={{ marginVertical: S.sm }} />
+      <Row wrap gap={S.lg}>
+        {lot.office && <Meta label="Court / office" value={lot.office} />}
+        {lot.case_number && <Meta label="Case" value={lot.case_number} />}
+        {lot.instalments_ok != null && <Meta label="Instalments" value={lot.instalments_ok ? 'Accepted' : 'Cash only'} />}
+      </Row>
+      {lot.source_url && (
+        <View style={{ alignSelf: 'flex-start', marginTop: S.sm }}>
+          <Button kind="ghost" label="Open on the official portal ↗" onPress={() => WebBrowser.openBrowserAsync(lot.source_url!)} />
+        </View>
+      )}
+    </Card>
+  );
 }
 
 function Line({ text, tone }: { text: string; tone: string }) {
@@ -235,7 +260,7 @@ function Calculator({ lot }: { lot: Lot }) {
         )}
       </Row>
       <T variant="small" style={{ color: C.inkFaint }}>
-        Max bid = (resale × (1 − margin) − repairs − holding) ÷ (1 + closing). Resale value starts from the appraisal blended with nearby comparables. Replace it with a real asking-price check before bidding.
+        Max bid = (resale × (1 − margin) − repairs − holding) ÷ (1 + closing). Resale value starts from the appraisal blended with nearby comparables. Replace it with a real asking-price check before bidding.{lot.needs_lawyer ? ' The margin includes your extra margin for risky lots, because this one has legal risks.' : ''} Your defaults live in Settings › Your numbers.
       </T>
     </Card>
   );
@@ -299,7 +324,7 @@ function CompRow({ lot }: { lot: Lot }) {
     <Link href={{ pathname: '/lot/[id]', params: { id: lot.id } }} asChild>
       <Pressable onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)} style={StyleSheet.flatten([styles.comp, hover && { backgroundColor: C.paperDeep }])}>
         <View style={{ flex: 1 }}>
-          <T variant="bodyMed" numberOfLines={1}>{lot.type} · {title(lot.canton)}</T>
+          <T variant="bodyMed" numberOfLines={1}>{typeLabel(lot.type)} · {title(lot.canton)}</T>
           <T variant="small">{shortDate(lot.auction_date)}{lot.ppm2 ? ` · ${usd(lot.ppm2)}/m²` : ''}</T>
         </View>
         <T style={{ fontFamily: F.monoBold, fontSize: 14 }}>{compactUsd(lot.base_value)}</T>
