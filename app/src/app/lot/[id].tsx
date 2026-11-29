@@ -38,12 +38,12 @@ export default function LotScreen() {
   const photos = <PhotoGallery photos={lot.photos?.length ? lot.photos : lot.photo_url ? [lot.photo_url] : []} />;
   const numbers = (
     <Card style={{ gap: S.lg }}>
-      <Row wrap gap={S.lg}>
+      <Row wrap gap={S.lg} style={{ alignItems: 'flex-start' }}>
         <Figure big label={t('Minimum bid')} value={usd(lot.base_value)} sub={lot.base_pct != null ? t('{p}% of {a} appraisal', { p: lot.base_pct, a: usd(lot.appraisal) }) : undefined} />
         <Figure big label={t('Suggested offer')} value={usd(lot.suggested_bid)} tone={C.bid} sub={lot.max_bid != null ? t('walk away above {m}', { m: usd(lot.max_bid) }) : undefined} />
       </Row>
       <Rule style={{ marginVertical: 0 }} />
-      <Row wrap gap={S.lg}>
+      <Row wrap gap={S.lg} style={{ alignItems: 'flex-start' }}>
         <Figure label={t('Deposit 10%')} value={usd(lot.deposit)} sub={lot.deposit_instalments ? t('{d} if paying in instalments', { d: usd(lot.deposit_instalments) }) : undefined} />
         <Figure label={t('Est. market value')} value={compactUsd(lot.market_value_est)} sub={lot.market_basis ? serverText(lot.market_basis) : undefined} />
         <Figure label={t('Est. upside')} value={compactUsd(lot.est_profit)} tone={(lot.est_profit ?? 0) > 0 ? C.bid : C.alert} sub={lot.est_total_cost ? t('all-in cost {c}', { c: compactUsd(lot.est_total_cost) }) : undefined} />
@@ -67,7 +67,7 @@ export default function LotScreen() {
     <Card style={{ gap: S.md }}>
       <Eyebrow>{t('Area check')} · {title(lot.canton)}</Eyebrow>
       {area_stats?.n ? (
-        <Row wrap gap={S.lg}>
+        <Row wrap gap={S.lg} style={{ alignItems: 'flex-start' }}>
           <Figure label={t('This lot $/m²')} value={lot.ppm2 ? usd(lot.ppm2) : '—'} />
           <Figure label={t('Local avg $/m²')} value={area_stats.avg_ppm2 ? usd(area_stats.avg_ppm2) : '—'} sub={t('{n} similar lots', { n: area_stats.n })} />
         </Row>
@@ -158,7 +158,7 @@ function Competition({ lot, market }: { lot: Lot; market: Market | null }) {
       <Eyebrow>{t('Competition')}</Eyebrow>
       <T variant="small">{t('Bids are sealed until the hearing, so nobody can see how many people are interested in a lot beforehand.')}</T>
       {market && market.listed > 0 && (
-        <Row wrap gap={S.lg}>
+        <Row wrap gap={S.lg} style={{ alignItems: 'flex-start' }}>
           <Figure label={t('Already failed a round')} value={`${Math.round((100 * market.repeat) / market.listed)}%`}
             sub={t('{n} of {m} {kind} listed in {where}', { n: market.repeat, m: market.listed, kind, where })} />
           {market.ready

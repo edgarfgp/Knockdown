@@ -126,7 +126,7 @@ export function Field({ label, suffix, prefix, ...p }: TextInputProps & { label:
 
 export function Figure({ label, value, sub, tone, big }: { label: string; value: string; sub?: string; tone?: string; big?: boolean }) {
   return (
-    <View style={{ gap: 2, minWidth: 110, flexGrow: 1 }}>
+    <View style={{ gap: 2, minWidth: 110, flexGrow: 1, flexShrink: 1, flexBasis: 110, maxWidth: '100%' }}>
       <Eyebrow>{label}</Eyebrow>
       <T style={{ fontFamily: F.monoBold, fontSize: big ? 30 : 20, color: tone ?? C.ink, letterSpacing: -0.5 }}>{value}</T>
       {sub ? <T variant="small" style={{ color: C.inkFaint }}>{sub}</T> : null}

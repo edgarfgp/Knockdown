@@ -55,12 +55,12 @@ export default function MyLots() {
           <T variant="display">{t('My lots')}</T>
         </View>
         {seg === 'watching' ? (
-          <Row gap={S.xl} wrap>
+          <Row gap={S.xl} wrap style={{ alignItems: 'flex-start' }}>
             <Figure label={t('Saved')} value={String(saved.length)} />
             <Figure label={t('Changed since saved')} value={String(changed)} tone={changed ? C.accent : undefined} />
           </Row>
         ) : (
-          <Row gap={S.xl} wrap>
+          <Row gap={S.xl} wrap style={{ alignItems: 'flex-start' }}>
             <Figure label={t('Planned bids')} value={usd(committed)} tone={budget != null && committed > budget ? C.alert : undefined}
               sub={budget != null ? t(committed > budget ? 'over your {b} budget' : 'of your {b} budget', { b: usd(budget) }) : undefined} />
             <Figure label={t('Deposits needed')} value={usd(deposits)} tone={C.accent} />

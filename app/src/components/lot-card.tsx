@@ -104,8 +104,8 @@ const styles = StyleSheet.create({
   priceSm: { fontFamily: F.monoBold, fontSize: 15, color: C.ink },
   date: { fontFamily: F.mono, fontSize: 12, color: C.inkSoft },
   tracking: { fontFamily: F.mono, fontSize: 11, color: C.accent, textTransform: 'uppercase' },
-  flag: { backgroundColor: C.alertSoft, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3 },
+  flag: { backgroundColor: C.alertSoft, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3, maxWidth: '100%', flexShrink: 1 },
   flagText: { fontFamily: F.bodyMed, fontSize: 11, color: C.alert },
-  border: { backgroundColor: C.thinSoft, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3 },
+  border: { backgroundColor: C.thinSoft, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3, maxWidth: '100%', flexShrink: 1 },
   borderText: { fontFamily: F.bodyMed, fontSize: 11, color: C.thin },
 });
