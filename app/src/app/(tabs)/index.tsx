@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 
+import { BoardMap } from '@/components/board-map';
 import { LocationPicker } from '@/components/location-picker';
 import { LotCard } from '@/components/lot-card';
 import { Button, Chip, Empty, ErrorBox, Eyebrow, Loading, Row, Screen, T } from '@/components/ui';
@@ -26,6 +27,7 @@ export default function Board() {
   const [more, setMore] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [activeScenario, setActiveScenario] = useState<string | null>(null);
+  const [view, setView] = useState<'list' | 'map'>('list');
 
   const facets = useApi(() => api.facets(), 'facets');
   const scenarios = useApi(() => api.scenarios(), 'scenarios');
@@ -79,7 +81,7 @@ export default function Board() {
   };
 
   return (
-    <Screen onEndReached={loadMore}>
+    <Screen onEndReached={view === 'list' ? loadMore : undefined}>
       {/* masthead */}
       <View style={styles.mast}>
         <View style={{ flex: 1, minWidth: 260, gap: 6 }}>
@@ -150,7 +152,13 @@ export default function Board() {
         </Row>
       </View>
 
-      {lots.error ? <ErrorBox error={lots.error} onRetry={lots.refetch} />
+      <Row gap={6} style={{ alignItems: 'center' }}>
+        <Chip label="List" active={view === 'list'} onPress={() => setView('list')} />
+        <Chip label="Map" active={view === 'map'} onPress={() => setView('map')} />
+      </Row>
+
+      {view === 'map' ? <BoardMap filters={filters} />
+        : lots.error ? <ErrorBox error={lots.error} onRetry={lots.refetch} />
         : lots.loading && !items.length ? <Loading />
         : !items.length ? <Empty title="Nothing matches" body="Loosen a filter or reset the view." />
         : (
@@ -158,7 +166,7 @@ export default function Board() {
             {items.map((l) => <LotCard key={l.id} lot={l} width={cardW} />)}
           </View>
         )}
-      {items.length > 0 && items.length < total && (
+      {view === 'list' && items.length > 0 && items.length < total && (
         <View style={{ alignItems: 'center' }}>
           <Button kind="ghost" label={more ? 'Loading…' : `Load more (${total - items.length} left)`} onPress={loadMore} />
         </View>

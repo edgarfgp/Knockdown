@@ -59,6 +59,10 @@ const remote = {
   facets: () => req<Facets>('/facets'),
   cantons: (province: string) => req<{ canton: string; n: number }[]>(`/cantons?province=${encodeURIComponent(province)}`),
   places: () => req<Place[]>('/places'),
+  mapLots: async (f: Filters) => {
+    const r = await remote.lots({ ...f, limit: 5000 } as any);
+    return { total: r.total, items: r.items.filter((l) => l.lat != null) };
+  },
   watchlist: () => req<WatchEntry[]>('/watchlist'),
   watch: (lot_id: string) => req<void>('/watchlist', { method: 'POST', body: JSON.stringify({ lot_id }) }),
   unwatch: (lot_id: string) => req<void>(`/watchlist/${encodeURIComponent(lot_id)}`, { method: 'DELETE' }),

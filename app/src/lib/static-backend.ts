@@ -7,7 +7,7 @@ import { buildChecklist } from './checklists';
 import { readInvestor, rescore, writeInvestor } from './investor';
 import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Place, Scenario, WatchEntry } from './types';
 
-const DATA_URL = Platform.OS === 'web'
+export const DATA_URL = Platform.OS === 'web'
   ? `${process.env.EXPO_BASE_URL ?? ''}/data`
   : process.env.EXPO_PUBLIC_DATA_URL ?? 'https://edgarfgp.github.io/Knockdown/data';
 
@@ -147,6 +147,14 @@ export const staticBackend = {
     const all = lots.filter((l) => matches(l, f, today)).sort(SORTS[f.sort ?? 'score'] ?? SORTS.score);
     const off = f.offset ?? 0;
     return { total: all.length, items: await withApps(all.slice(off, off + (f.limit ?? 50))) };
+  },
+
+  /** Every matching lot, unpaged, for the map. */
+  async mapLots(f: Filters) {
+    const { lots } = await snapshot();
+    const today = todayEc();
+    const all = lots.filter((l) => matches(l, f, today));
+    return { total: all.length, items: all.filter((l) => l.lat != null) };
   },
 
   async lot(id: string): Promise<LotDetail> {

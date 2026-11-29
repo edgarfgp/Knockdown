@@ -16,12 +16,12 @@ import re
 import logging
 from datetime import date, timedelta
 
-from . import bid, border, db, enrich, photos, report, score, scrape
+from . import geo, bid, border, db, enrich, photos, report, score, scrape
 from .sources import biess, cfn
 from .sources.common import norm_province
 
 SOURCES = {"judicial", "biess", "cfn"}
-STAGES = ["listings", "details", "photos", "enrich", "analyze", "report", "export"]
+STAGES = ["listings", "details", "photos", "enrich", "geo", "analyze", "report", "export"]
 
 
 def main():
@@ -37,6 +37,7 @@ def main():
     ap.add_argument("--out", default="deals")
     ap.add_argument("--json-dir", default="../app/public/data", help="static data for the web app (GitHub Pages)")
     ap.add_argument("--photo-limit", type=int, default=0, help="max court photos to fetch this run (0 = all)")
+    ap.add_argument("--geo-minutes", type=float, default=30, help="time budget for map lookups this run")
     ap.add_argument("--photo-minutes", type=float, default=50,
                     help="time budget for revisiting court lots for photos; the rest carries over to the next run")
     a = ap.parse_args()
@@ -112,6 +113,14 @@ def main():
         db.upsert_features(con, enrich.enrich(todo, use_llm=True if a.llm else None))
         log.info("enrich: %d lots", len(todo))
 
+    if "geo" in stages:
+        upcoming = [dict(r) for r in con.execute(
+            "SELECT * FROM lots WHERE auction_date >= ? AND auction_date <= ?", (a.dfrom, a.dto))]
+        try:
+            log.info("geo: %d lots placed", geo.run(con, upcoming, a.geo_minutes))
+        except Exception as e:  # noqa: BLE001  (the map is a nice-to-have: never block the refresh)
+            log.error("geo failed: %s", e)
+
     lots = None
     if {"analyze", "report", "export"} & set(stages):
         lots = score.score_all(db.all_lots(con), db.prior_rounds(con))  # peers use every lot ever seen
@@ -168,7 +177,9 @@ def export_json(con, ids: set[str], out_dir: str) -> int:
     os.makedirs(out_dir, exist_ok=True)
     a_cols = [c[1] for c in con.execute("PRAGMA table_info(analysis)") if c[1] not in ("id", "computed_at")]
     rows = []
-    q = f"SELECT l.*, {', '.join('a.' + c for c in a_cols)} FROM lots l JOIN analysis a USING(id)"
+    con.executescript(geo.SCHEMA)
+    q = (f"SELECT l.*, {', '.join('a.' + c for c in a_cols)}, g.lat AS lat, g.lon AS lon, g.precision AS geo "
+         "FROM lots l JOIN analysis a USING(id) LEFT JOIN geo g USING(id)")
     for r in con.execute(q):
         if r["id"] in ids:
             d = {k: r[k] for k in r.keys() if r[k] is not None and k not in ("first_seen", "last_seen")}

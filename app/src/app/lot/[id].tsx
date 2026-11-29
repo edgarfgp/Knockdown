@@ -3,6 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { LotMiniMap } from '@/components/lot-mini-map';
 import { PhotoGallery } from '@/components/photo-gallery';
 import { SaveButton } from '@/components/save-button';
 import { Button, Card, Chip, ErrorBox, Eyebrow, Field, Figure, Loading, Row, Rule, Screen, Stamp, T } from '@/components/ui';
@@ -93,6 +94,7 @@ export default function LotScreen() {
         <View style={{ flex: wide ? 1 : undefined, gap: S.lg }}>
           <ApplyCard lot={lot} application={application} onChange={refetch} />
           {lot.border_zone && <BorderCard zone={lot.border_zone} canton={lot.canton} />}
+          <LotMiniMap lot={lot} />
 
           <Card style={{ gap: S.md }}>
             <Eyebrow>Why this score</Eyebrow>

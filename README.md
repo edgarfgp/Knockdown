@@ -44,6 +44,21 @@ Not yet covered: **SRI** times out from cloud IPs (it may geo-block). **Inmobili
 The app is plain React Native with expo-router, so `npx expo run:ios|android` and EAS builds work as they are. For
 desktop, wrap the web export with Tauri as planned for Slurp.
 
+## Map
+
+The board has a List / Map switch; the map follows the same filters, scenario and Where picker. Pins are
+clustered when zoomed out, coloured by verdict, and drawn solid only when the listing itself gives coordinates.
+Everything else is approximate and drawn as a hollow ring:
+
+| precision | how it's placed |
+|---|---|
+| exact | GPS or UTM coordinates written in the court text |
+| street / neighbourhood / parish | the address or sector text looked up on OpenStreetMap (Nominatim), accepted only inside the lot's province and within 45 km of its canton |
+| canton | canton centre |
+
+Lookups run in the daily refresh (`geo` stage, cached in the `geocache` table, 1 request/s per Nominatim's
+policy). Tiles: OpenFreeMap (no key). Border-zone outlines: `python -m knockdown.geo border ../app/public/data/border.geojson`.
+
 ## How the numbers work
 
 `scraper/knockdown/score.py` and `bid.py` (mirrored client-side in `app/src/lib/bid.ts`):

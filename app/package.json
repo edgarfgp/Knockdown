@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo-google-fonts/bricolage-grotesque": "^0.4.1",
     "@expo-google-fonts/jetbrains-mono": "^0.4.1",
+    "@expo/dom-webview": "~58.0.2",
     "@expo/ui": "~58.0.29",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.0.26",
@@ -21,6 +22,7 @@
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
+    "maplibre-gl": "^5.24.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
