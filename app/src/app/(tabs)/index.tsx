@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { BoardMap } from '@/components/board-map';
-import { LocationPicker } from '@/components/location-picker';
+import { SearchBox } from '@/components/location-picker';
 import { LotCard } from '@/components/lot-card';
 import { Button, Chip, Empty, ErrorBox, Eyebrow, Loading, Row, Screen, T } from '@/components/ui';
 import { C, F, MaxWidth, R, S } from '@/constants/theme';
@@ -108,16 +108,15 @@ export default function Board() {
         ))}
       </ScrollView>
 
-      <LocationPicker province={filters.province} canton={filters.canton} onChange={(province, canton) => set({ province, canton })} />
-
-      {/* search + filters */}
+      {/* one box: places, codes, addresses; then filters */}
       <View style={styles.panel}>
-        <Row gap={S.sm}>
-          <TextInput value={q} onChangeText={setQ} placeholder={t('Search code, parish, address, description…')} placeholderTextColor={C.inkFaint} style={styles.search} />
-          <Pressable onPress={() => setShowFilters((x) => !x)} style={styles.filterBtn}>
-            <T style={{ fontFamily: F.bodySemi, color: C.ink }}>{showFilters ? t('Hide filters') : `${t('Filters')}${activeCount ? ` · ${activeCount}` : ''}`}</T>
-          </Pressable>
-        </Row>
+        <SearchBox q={q} onQ={setQ} province={filters.province} canton={filters.canton}
+          onPlace={(province, canton) => set({ province, canton })}
+          right={(
+            <Pressable onPress={() => setShowFilters((x) => !x)} style={styles.filterBtn}>
+              <T style={{ fontFamily: F.bodySemi, color: C.ink }}>{showFilters ? t('Hide filters') : `${t('Filters')}${activeCount ? ` · ${activeCount}` : ''}`}</T>
+            </Pressable>
+          )} />
         {showFilters && (
           <View style={{ gap: S.md }}>
             <FilterRow label={t('Sort by')}>
@@ -205,6 +204,5 @@ const styles = StyleSheet.create({
   freshDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent },
   mast: { gap: 6, borderBottomWidth: 3, borderBottomColor: C.ink, paddingBottom: S.lg },
   panel: { gap: S.md, backgroundColor: C.card, borderWidth: 1, borderColor: C.rule, borderRadius: R.lg, padding: S.md },
-  search: { flex: 1, fontFamily: F.body, fontSize: 16, color: C.ink, borderWidth: 1, borderColor: C.rule, borderRadius: R.sm, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: C.paper, outlineStyle: 'none' } as any,
   filterBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: R.sm, borderWidth: 1, borderColor: C.ink },
 });

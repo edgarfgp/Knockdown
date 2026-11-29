@@ -36,6 +36,7 @@ export const ES: Record<string, string> = {
   'NEW': 'NUEVO', 'New only': 'Solo nuevos', 'new only': 'solo nuevos',
   '{n} new since the previous refresh · show only these': '{n} nuevos desde la actualización anterior · ver solo estos',
   'Showing new lots only · show all': 'Mostrando solo lotes nuevos · ver todos',
+  'Search a place, code, address…': 'Busca un lugar, código, dirección…',
   // where
   'Where': 'Dónde', 'All of Ecuador': 'Todo Ecuador', 'Clear location': 'Quitar ubicación',
   'Type a province or canton, e.g. Loja': 'Escribe una provincia o cantón, p. ej. Loja',
