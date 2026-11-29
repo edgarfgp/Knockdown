@@ -88,6 +88,16 @@ export default function Board() {
         <Eyebrow>{t('Live board')} · {sync ? t('synced {d}', { d: shortDate(sync.updated_at) }) : t('not synced yet')}</Eyebrow>
         <T variant="display">{total.toLocaleString('en-US')} <T variant="display" style={{ color: C.inkFaint }}>{t('lots')}</T></T>
         <T variant="small">{t('of {n} upcoming auctions from the courts, BIESS and CFN', { n: totals.toLocaleString('en-US') })}</T>
+        {(facets.data?.new_lots ?? 0) > 0 && (
+          <Pressable onPress={() => set({ fresh: !filters.fresh })} hitSlop={6} style={styles.freshRow}>
+            <View style={styles.freshDot} />
+            <T variant="small" style={{ color: C.ink }}>
+              {filters.fresh
+                ? t('Showing new lots only · show all')
+                : t('{n} new since the previous refresh · show only these', { n: facets.data!.new_lots })}
+            </T>
+          </Pressable>
+        )}
       </View>
 
       {/* scenario strip */}
@@ -120,6 +130,7 @@ export default function Board() {
               <Chip label={t('Instalments OK')} active={!!filters.instalments} onPress={() => set({ instalments: !filters.instalments })} />
               <Chip label={t('Foreigner can buy')} active={!!filters.foreign_ok} onPress={() => set({ foreign_ok: !filters.foreign_ok })} />
               <Chip label={t('Size known')} active={!!filters.size_known} onPress={() => set({ size_known: !filters.size_known })} />
+              <Chip label={t('New only')} active={!!filters.fresh} onPress={() => set({ fresh: !filters.fresh })} />
             </FilterRow>
             <FilterRow label={t('Type')}>
               {facets.data?.types.map((t) => (
@@ -190,6 +201,8 @@ function FilterRow({ label, children }: { label: string; children: React.ReactNo
 }
 
 const styles = StyleSheet.create({
+  freshRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
+  freshDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent },
   mast: { gap: 6, borderBottomWidth: 3, borderBottomColor: C.ink, paddingBottom: S.lg },
   panel: { gap: S.md, backgroundColor: C.card, borderWidth: 1, borderColor: C.rule, borderRadius: R.lg, padding: S.md },
   search: { flex: 1, fontFamily: F.body, fontSize: 16, color: C.ink, borderWidth: 1, borderColor: C.rule, borderRadius: R.sm, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: C.paper, outlineStyle: 'none' } as any,

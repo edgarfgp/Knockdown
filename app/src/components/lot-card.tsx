@@ -26,7 +26,10 @@ export function LotCard({ lot, width, onSaveChange }: { lot: Lot; width: number 
             ? <Image source={photoUri(lot.photo_url)} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
             : <View style={styles.placeholder}><T style={styles.placeholderText}>{typeLabel(lot.type).slice(0, 2).toUpperCase()}</T></View>}
           <View style={styles.mediaTop}>
-            <View style={styles.sourcePill}><T style={styles.sourceText}>{sourceLabel(lot.source, lot.institution)}</T></View>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              <View style={styles.sourcePill}><T style={styles.sourceText}>{sourceLabel(lot.source, lot.institution)}</T></View>
+              {lot.is_new && <View style={styles.newPill}><T style={styles.newText}>{t('NEW')}</T></View>}
+            </View>
             {lot.score != null && <View style={styles.score}><T style={styles.scoreText}>{Math.round(lot.score)}</T></View>}
           </View>
           {discount > 0 && <View style={styles.discount}><T style={styles.discountText}>−{discount}%</T></View>}
@@ -89,6 +92,8 @@ const styles = StyleSheet.create({
   placeholderText: { fontFamily: F.display, fontSize: 64, color: C.rule, letterSpacing: -3 },
   mediaTop: { position: 'absolute', top: S.sm, left: S.sm, right: S.sm, flexDirection: 'row', justifyContent: 'space-between' },
   sourcePill: { backgroundColor: 'rgba(22,24,29,0.82)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 },
+  newPill: { backgroundColor: C.accent, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 },
+  newText: { fontFamily: F.monoBold, fontSize: 11, letterSpacing: 1, color: C.paper },
   sourceText: { fontFamily: F.mono, fontSize: 10, color: C.paper, letterSpacing: 0.8, textTransform: 'uppercase' },
   score: { backgroundColor: C.paper, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.ink },
   scoreText: { fontFamily: F.monoBold, fontSize: 13, color: C.ink },

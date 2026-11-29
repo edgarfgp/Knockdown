@@ -33,6 +33,9 @@ export const ES: Record<string, string> = {
   'Load more ({n} left)': 'Ver más (quedan {n})',
   'Houses & flats': 'Casas y departamentos', 'Land': 'Terrenos', 'Rural': 'Rural', 'Shares': 'Derechos y acciones', 'Vehicles': 'Vehículos', 'Other': 'Otros',
 
+  'NEW': 'NUEVO', 'New only': 'Solo nuevos', 'new only': 'solo nuevos',
+  '{n} new since the previous refresh · show only these': '{n} nuevos desde la actualización anterior · ver solo estos',
+  'Showing new lots only · show all': 'Mostrando solo lotes nuevos · ver todos',
   // where
   'Where': 'Dónde', 'All of Ecuador': 'Todo Ecuador', 'Clear location': 'Quitar ubicación',
   'Type a province or canton, e.g. Loja': 'Escribe una provincia o cantón, p. ej. Loja',

@@ -15,13 +15,13 @@ export type Lot = {
   built_m2: number | null; flags: string | null; positives: string | null; why: string | null;
   summary: string | null; needs_lawyer: number | null; times_listed: number | null; border_zone: 'urban' | 'rural' | 'unknown' | null;
   application_id: string | null; application_status: string | null; watched?: boolean;
-  photos?: string[]; year?: number | null; km?: number | null; make?: string | null; model?: string | null; lat?: number | null; lon?: number | null; geo?: string | null; repairs?: number | null; possession_cost?: number | null; premium_pct?: number | null;
+  photos?: string[]; is_new?: boolean; year?: number | null; km?: number | null; make?: string | null; model?: string | null; lat?: number | null; lon?: number | null; geo?: string | null; repairs?: number | null; possession_cost?: number | null; premium_pct?: number | null;
 };
 
 export type Filters = {
   q?: string; source?: string; institution?: string; province?: string; canton?: string; type_group?: string; verdict?: string;
   min_price?: number; max_price?: number; max_base_pct?: number; days?: number; no_flags?: boolean;
-  instalments?: boolean; exclude_vehicles?: boolean; min_score?: number; foreign_ok?: boolean; size_known?: boolean;
+  instalments?: boolean; exclude_vehicles?: boolean; min_score?: number; foreign_ok?: boolean; size_known?: boolean; fresh?: boolean;
 };
 
 export type BuyerProfile = { foreigner: boolean; abroad: boolean; has_cedula: boolean; has_ec_bank: boolean };
@@ -49,7 +49,8 @@ export type Facets = {
   sources: { source: string; institution: string | null; n: number }[];
   provinces: { province: string; n: number }[];
   types: { type_group: string; n: number }[];
-  last_sync: { updated_at: string; lots: number } | null;
+  last_sync: { updated_at: string; previous_updated_at?: string | null; lots: number } | null;
+  new_lots?: number;  // first seen in the latest refresh
 };
 
 export type LotDetail = {

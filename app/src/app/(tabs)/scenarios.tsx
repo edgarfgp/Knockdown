@@ -23,6 +23,7 @@ function describe(f: Filters) {
   if (f.days) parts.push(t('next {n} days', { n: f.days }));
   if (f.no_flags) parts.push(t('no red flags'));
   if (f.instalments) parts.push(t('instalments'));
+  if (f.fresh) parts.push(t('new only'));
   if (f.source) parts.push(f.source);
   if (f.q) parts.push(`“${f.q}”`);
   return parts.join(' · ') || t('everything');

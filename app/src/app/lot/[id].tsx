@@ -90,6 +90,7 @@ export default function LotScreen() {
         <View style={{ flex: 1, minWidth: 260, gap: 6 }}>
           <Row gap={8} wrap style={{ alignItems: 'center' }}>
             <View style={styles.src}><T style={styles.srcText}>{sourceLabel(lot.source, lot.institution)}</T></View>
+            {lot.is_new && <View style={[styles.src, { backgroundColor: C.accent }]}><T style={styles.srcText}>{t('NEW')}</T></View>}
             <T variant="eyebrow">{lot.code}{lot.round ? ` · ${roundLabel(lot.round)}` : ''}</T>
           </Row>
           <T variant="h1">{lot.type_group === 'vehicle' && vehicleName(lot) ? vehicleName(lot) : typeLabel(lot.type)}{lot.built_m2 ? ` · ${t('{n} m² built', { n: Math.round(lot.built_m2) })}` : ''}{lot.land_m2 ? ` · ${t('{n} m² land', { n: Math.round(lot.land_m2).toLocaleString('en-US') })}` : ''}</T>

@@ -59,7 +59,8 @@ const readWatch = async () => { await migrate(); return read<Saved[]>(KEYS.watch
 const fold = (s: string | null | undefined) => (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // ---------- data snapshot
-let cache: Promise<{ lots: Lot[]; meta: { updated_at: string; lots: number } | null; inv?: import('./investor').Investor }> | null = null;
+type Meta = { updated_at: string; previous_updated_at?: string | null; lots: number };
+let cache: Promise<{ lots: Lot[]; meta: Meta | null; inv?: import('./investor').Investor }> | null = null;
 function snapshot() {
   if (!cache) {
     cache = (async () => {
@@ -69,7 +70,10 @@ function snapshot() {
       ]);
       const inv = await readInvestor();
       maxPrice = inv.max_price;
-      return { lots: (lots as Lot[]).map((l) => rescore(l, inv)), meta, inv };
+      // "new" = first seen in the latest refresh (or, before meta kept the previous time, in the 20 h before it)
+      const since = meta?.previous_updated_at ?? (meta ? new Date(Date.parse(meta.updated_at) - 20 * 3600e3).toISOString() : null);
+      const isNew = (l: Lot) => !!since && !!l.first_seen && Date.parse(l.first_seen) > Date.parse(since);
+      return { lots: (lots as Lot[]).map((l) => ({ ...rescore(l, inv), is_new: isNew(l) })), meta, inv };
     })().catch((e) => { cache = null; throw e; });
   }
   return cache;
@@ -112,6 +116,7 @@ function matches(l: Lot, f: Filters, today: string) {
   if (f.exclude_vehicles && l.type_group === 'vehicle') return false;
   if (f.foreign_ok && l.border_zone === 'rural') return false;
   if (f.size_known && !l.land_m2 && !l.built_m2) return false;
+  if (f.fresh && !l.is_new) return false;
   return true;
 }
 
@@ -200,6 +205,7 @@ export const staticBackend = {
       provinces: group((l) => l.province ?? '').map(({ l, n }) => ({ province: l.province ?? '', n })).sort((a, b) => a.province.localeCompare(b.province)),
       types: group((l) => l.type_group).map(({ l, n }) => ({ type_group: l.type_group, n })).sort((a, b) => b.n - a.n),
       last_sync: meta,
+      new_lots: live.filter((l) => l.is_new).length,
     };
   },
 

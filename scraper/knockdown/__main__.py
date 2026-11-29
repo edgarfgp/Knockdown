@@ -208,8 +208,14 @@ def export_json(con, ids: set[str], out_dir: str) -> int:
     removed = photos.prune(ids)
     if removed:
         logging.getLogger("knockdown").info("photos: pruned %d for past lots", removed)
-    with open(os.path.join(out_dir, "meta.json"), "w", encoding="utf-8") as fh:
-        json.dump({"updated_at": db.now(), "lots": len(rows)}, fh)
+    meta_path = os.path.join(out_dir, "meta.json")
+    try:  # lots first seen after the previous refresh are "new" in the app
+        with open(meta_path, encoding="utf-8") as fh:
+            previous = json.load(fh).get("updated_at")
+    except (OSError, ValueError):
+        previous = None
+    with open(meta_path, "w", encoding="utf-8") as fh:
+        json.dump({"updated_at": db.now(), "previous_updated_at": previous, "lots": len(rows)}, fh)
     return len(rows)
 
 
