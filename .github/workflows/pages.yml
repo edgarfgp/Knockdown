@@ -13,13 +13,10 @@ permissions:
   id-token: write
   actions: read   # deploy-pages lists the run's artifacts
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   scrape:
     if: github.event_name != 'push'
+    concurrency: { group: scrape, cancel-in-progress: false }   # one refresh at a time; code pushes don't wait for it
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -103,6 +100,7 @@ jobs:
 
   deploy:
     needs: build
+    concurrency: { group: pages-deploy, cancel-in-progress: false }   # builds check out main, so the last deploy is always newest
     if: ${{ always() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
