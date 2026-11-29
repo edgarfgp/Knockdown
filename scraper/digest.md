@@ -1,6 +1,6 @@
 # Knockdown: daily digest 2026-11-29
 
-1511 upcoming lots tracked, 244 new today, 375 worth bidding on.
+1511 upcoming lots tracked, 244 new today, 358 worth bidding on.
 
 ## Best deals, next auctions (to 2026-12-20)
 
