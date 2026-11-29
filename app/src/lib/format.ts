@@ -59,3 +59,11 @@ export const TYPE_LABEL: Record<string, string> = {
 /** Photos are self-hosted with the site (relative "photos/x.jpg"); older/remote rows carry full URLs. */
 const SITE = Platform.OS === 'web' ? (process.env.EXPO_BASE_URL ?? '') : 'https://edgarfgp.github.io/Knockdown';
 export const photoUri = (u: string | null | undefined) => (!u ? null : /^https?:/.test(u) ? u : `${SITE}/${u}`);
+
+/** "Mazda BT50" for vehicles, else null. */
+export const vehicleName = (l: { make?: string | null; model?: string | null }) =>
+  [l.make, l.model].filter(Boolean).join(' ') || null;
+
+/** Always both, so a missing figure is visible: "2013 · 173,891 km", "2013 · km not stated". */
+export const vehicleFacts = (l: { year?: number | null; km?: number | null }) =>
+  `${l.year ?? 'Year not stated'} · ${l.km != null ? `${l.km.toLocaleString('en-US')} km` : 'km not stated'}`;

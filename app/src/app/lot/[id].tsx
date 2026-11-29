@@ -11,7 +11,7 @@ import { C, F, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
 import { calcBid, rentalView } from '@/lib/bid';
 import { readInvestor } from '@/lib/investor';
-import { BORDER_LABEL, compactUsd, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
+import { BORDER_LABEL, compactUsd, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd, vehicleFacts, vehicleName } from '@/lib/format';
 import type { Lot } from '@/lib/types';
 
 export default function LotScreen() {
@@ -42,6 +42,9 @@ export default function LotScreen() {
             <T variant="eyebrow">{lot.code}{lot.round ? ` · ${lot.round}` : ''}</T>
           </Row>
           <T variant="h1">{lot.type}{lot.built_m2 ? ` · ${Math.round(lot.built_m2)} m² built` : ''}{lot.land_m2 ? ` · ${Math.round(lot.land_m2).toLocaleString('en-US')} m² land` : ''}</T>
+          {lot.type_group === 'vehicle' && (
+            <T variant="h3" style={{ color: C.inkSoft }}>{[vehicleName(lot), vehicleFacts(lot)].filter(Boolean).join(' · ')}</T>
+          )}
           <T variant="bodyMed" style={{ color: C.inkSoft }}>{[lot.parish, lot.canton, lot.province].filter(Boolean).map(title).join(' · ')}</T>
           {lot.address ? <T variant="small">{lot.address}</T> : null}
         </View>

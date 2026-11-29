@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { C, F, R, S } from '@/constants/theme';
-import { BORDER_LABEL, compactUsd, photoUri, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd } from '@/lib/format';
+import { BORDER_LABEL, compactUsd, photoUri, daysUntil, FLAG_LABEL, inDays, shortDate, sourceLabel, title, usd, vehicleFacts, vehicleName } from '@/lib/format';
 import type { Lot } from '@/lib/types';
 
 import { SaveButton } from './save-button';
@@ -34,8 +34,9 @@ export function LotCard({ lot, width, onSaveChange }: { lot: Lot; width: number 
         <View style={{ padding: S.md, gap: S.sm, flex: 1 }}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <T variant="h3" numberOfLines={1}>{lot.type}{lot.built_m2 ? ` · ${Math.round(lot.built_m2)} m²` : lot.land_m2 ? ` · ${Math.round(lot.land_m2).toLocaleString('en-US')} m²` : ''}</T>
+              <T variant="h3" numberOfLines={1}>{lot.type_group === 'vehicle' && vehicleName(lot) ? vehicleName(lot) : lot.type}{lot.built_m2 ? ` · ${Math.round(lot.built_m2)} m²` : lot.land_m2 ? ` · ${Math.round(lot.land_m2).toLocaleString('en-US')} m²` : ''}</T>
               <T variant="small" numberOfLines={1}>{title(lot.canton)}, {title(lot.province)}</T>
+              {lot.type_group === 'vehicle' && <T variant="small" numberOfLines={1} style={{ color: C.ink }}>{vehicleFacts(lot)}</T>}
               {!lot.built_m2 && !lot.land_m2 && lot.type_group !== 'vehicle' && <T variant="small" style={{ color: C.inkFaint, fontStyle: 'italic' }}>Size not stated</T>}
             </View>
             <Stamp verdict={lot.verdict} size="sm" />

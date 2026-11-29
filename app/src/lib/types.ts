@@ -15,7 +15,7 @@ export type Lot = {
   built_m2: number | null; flags: string | null; positives: string | null; why: string | null;
   summary: string | null; needs_lawyer: number | null; times_listed: number | null; border_zone: 'urban' | 'rural' | 'unknown' | null;
   application_id: string | null; application_status: string | null; watched?: boolean;
-  photos?: string[]; lat?: number | null; lon?: number | null; geo?: string | null; repairs?: number | null; possession_cost?: number | null; premium_pct?: number | null;
+  photos?: string[]; year?: number | null; km?: number | null; make?: string | null; model?: string | null; lat?: number | null; lon?: number | null; geo?: string | null; repairs?: number | null; possession_cost?: number | null; premium_pct?: number | null;
 };
 
 export type Filters = {

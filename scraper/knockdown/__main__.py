@@ -16,7 +16,7 @@ import re
 import logging
 from datetime import date, timedelta
 
-from . import geo, bid, border, db, enrich, photos, report, score, scrape
+from . import geo, vehicles, bid, border, db, enrich, photos, report, score, scrape
 from .sources import biess, cfn
 from .sources.common import norm_province
 
@@ -193,6 +193,8 @@ def export_json(con, ids: set[str], out_dir: str) -> int:
             if d.get("province"):  # one spelling per province across sources
                 d["province"] = norm_province(d["province"])
             d.pop("gallery", None)
+            if d.get("type_group") == "vehicle":  # year, km, make, model from the description
+                d.update({k: v for k, v in vehicles.details(d.get("description")).items() if v is not None})
             unit = re.match(r"\W*(?:en el interior .{0,60})?(bodega|parqueadero|estacionamiento)", (d.get("description") or "").lower())
             if unit and d.get("type") in ("Edificio", "Casa", "Local", "Departamento"):
                 d["type"] = unit.group(1).capitalize().replace("Estacionamiento", "Parqueadero")  # the portal files storage units as buildings
