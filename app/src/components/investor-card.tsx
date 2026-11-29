@@ -8,6 +8,7 @@ import { DEFAULT_INVESTOR, type Investor, readInvestor, writeInvestor } from '@/
 import { hiddenByBudget, reloadSnapshot } from '@/lib/static-backend';
 
 import { Button, Card, Eyebrow, Field, Row, T } from './ui';
+import { t } from '@/lib/i18n';
 
 const n = (s: string, fallback = 0) => { const t = s.replace(/[^\d.]/g, ''); const v = Number(t); return t && Number.isFinite(v) ? v : fallback; };
 const opt = (s: string) => (s.trim() ? n(s) || null : null);
@@ -20,7 +21,7 @@ export function InvestorCard() {
 
   const summarise = async () => {
     const [bid, hidden] = await Promise.all([api.lots({ verdict: 'BID', limit: 0 }), hiddenByBudget()]);
-    setMsg(`${bid.total} lots worth bidding with these numbers${hidden ? `; ${hidden} above your max price are hidden` : ''}.`);
+    setMsg(t('{n} lots worth bidding with these numbers', { n: bid.total }) + (hidden ? t('; {n} above your max price are hidden', { n: hidden }) : '') + '.');
   };
 
   // loading saved settings from storage (external state)
@@ -55,29 +56,26 @@ export function InvestorCard() {
 
   return (
     <Card style={{ gap: S.md, maxWidth: 640 }}>
-      <Eyebrow>Your numbers</Eyebrow>
+      <Eyebrow>{t('Your numbers')}</Eyebrow>
       <T variant="small">
-        Max bid = resale value × (1 − margin) − repairs − eviction costs, then less closing costs. A lot is worth bidding when its
-        minimum bid plus a normal winning premium fits under that. Change these and every lot on the board is re-checked.
+        {t('Max bid = resale value × (1 − margin) − repairs − eviction costs, then less closing costs. A lot is worth bidding when its minimum bid plus a normal winning premium fits under that. Change these and every lot on the board is re-checked.')}
       </T>
       <Row wrap gap={S.md}>
-        <Field label="Target margin" suffix="%" value={f.margin} onChangeText={set('margin')} keyboardType="numeric" />
-        <Field label="Extra for risky lots" suffix="%" value={f.risky_add} onChangeText={set('risky_add')} keyboardType="numeric" />
-        <Field label="Closing costs" suffix="%" value={f.closing} onChangeText={set('closing')} keyboardType="numeric" />
-        <Field label="Vehicle closing" suffix="%" value={f.vehicle_closing} onChangeText={set('vehicle_closing')} keyboardType="numeric" />
+        <Field label={t('Target margin')} suffix="%" value={f.margin} onChangeText={set('margin')} keyboardType="numeric" />
+        <Field label={t('Extra for risky lots')} suffix="%" value={f.risky_add} onChangeText={set('risky_add')} keyboardType="numeric" />
+        <Field label={t('Closing costs')} suffix="%" value={f.closing} onChangeText={set('closing')} keyboardType="numeric" />
+        <Field label={t('Vehicle closing')} suffix="%" value={f.vehicle_closing} onChangeText={set('vehicle_closing')} keyboardType="numeric" />
       </Row>
       <Row wrap gap={S.md}>
-        <Field label="Max price per lot" prefix="$" value={f.max_price} onChangeText={set('max_price')} keyboardType="numeric" placeholder="No limit" />
-        <Field label="Total budget" prefix="$" value={f.budget} onChangeText={set('budget')} keyboardType="numeric" placeholder="No limit" />
+        <Field label={t('Max price per lot')} prefix="$" value={f.max_price} onChangeText={set('max_price')} keyboardType="numeric" placeholder={t('No limit')} />
+        <Field label={t('Total budget')} prefix="$" value={f.budget} onChangeText={set('budget')} keyboardType="numeric" placeholder={t('No limit')} />
       </Row>
       <T variant="small">
-        Risky lots are ones with shared ownership, squatters or legal disputes. Vehicles also carry a reconditioning
-        reserve that grows with age and mileage (1% under 5 years up to 10% over 15, plus 4 to 8% above 200,000 km). Max price hides lots whose minimum bid is above it.
-        Total budget is checked against your planned bids in My lots{f.budget ? ` (${usd(n(f.budget))})` : ''}.
+        {t('Risky lots are ones with shared ownership, squatters or legal disputes. Vehicles also carry a reconditioning reserve that grows with age and mileage (1% under 5 years up to 10% over 15, plus 4 to 8% above 200,000 km). Max price hides lots whose minimum bid is above it. Total budget is checked against your planned bids in My lots')}{f.budget ? ` (${usd(n(f.budget))})` : ''}.
       </T>
       <Row gap={S.sm} wrap>
-        <Button label="Save and re-check lots" onPress={() => save()} loading={busy} />
-        <Button kind="ghost" label="Reset to defaults" onPress={reset} />
+        <Button label={t('Save and re-check lots')} onPress={() => save()} loading={busy} />
+        <Button kind="ghost" label={t('Reset to defaults')} onPress={reset} />
       </Row>
       {msg && <View><T style={{ color: C.bid }}>{msg}</T></View>}
     </Card>

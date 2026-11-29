@@ -11,6 +11,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { C, F } from '@/constants/theme';
+import { t, useLang } from '@/lib/i18n';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -33,14 +34,17 @@ export default function RootLayout() {
     BricolageGrotesque_400Regular, BricolageGrotesque_500Medium, BricolageGrotesque_600SemiBold,
     BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold, JetBrainsMono_500Medium, JetBrainsMono_700Bold,
   });
+  const lang = useLang();
   useEffect(() => { if (loaded) SplashScreen.hideAsync(); }, [loaded]);
+  useEffect(() => { if (Platform.OS === 'web') document.documentElement.lang = lang; }, [lang]);
   if (!loaded) return null;
   return (
     <ThemeProvider value={theme}>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShadowVisible: false, headerTitleStyle: { fontFamily: F.heading }, headerTintColor: C.ink, contentStyle: { backgroundColor: C.paper } }}>
+      {/* keyed by language: switching remounts every screen in the new language */}
+      <Stack key={lang} screenOptions={{ headerShadowVisible: false, headerTitleStyle: { fontFamily: F.heading }, headerTintColor: C.ink, contentStyle: { backgroundColor: C.paper } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="lot/[id]" options={{ title: 'Lot', headerBackTitle: 'Board' }} />
+        <Stack.Screen name="lot/[id]" options={{ title: t('Lot'), headerBackTitle: t('Board') }} />
       </Stack>
     </ThemeProvider>
   );

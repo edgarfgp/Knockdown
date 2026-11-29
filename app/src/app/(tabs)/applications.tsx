@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { LotCard } from '@/components/lot-card';
@@ -8,9 +8,11 @@ import { LotCard } from '@/components/lot-card';
 import { Button, Card, Chip, Empty, ErrorBox, Eyebrow, Field, Figure, Loading, Row, Screen, T } from '@/components/ui';
 import { C, F, MaxWidth, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
-import { daysUntil, inDays, shortDate, sourceLabel, title, typeLabel, usd } from '@/lib/format';
+import { daysUntil, inDays, roundLabel, shortDate, sourceLabel, title, typeLabel, usd } from '@/lib/format';
+import { stepTexts } from '@/lib/checklists';
 import { readInvestor } from '@/lib/investor';
 import type { Application, WatchEntry } from '@/lib/types';
+import { t } from '@/lib/i18n';
 
 const STATUSES = [
   ['preparing', 'Preparing'], ['docs_submitted', 'Docs in'], ['deposit_ready', 'Deposit ready'],
@@ -49,32 +51,32 @@ export default function MyLots() {
     <Screen>
       <View style={styles.mast}>
         <View style={{ gap: 6, flex: 1, minWidth: 240 }}>
-          <Eyebrow>Private to this device</Eyebrow>
-          <T variant="display">My lots</T>
+          <Eyebrow>{t('Private to this device')}</Eyebrow>
+          <T variant="display">{t('My lots')}</T>
         </View>
         {seg === 'watching' ? (
           <Row gap={S.xl} wrap>
-            <Figure label="Saved" value={String(saved.length)} />
-            <Figure label="Changed since saved" value={String(changed)} tone={changed ? C.accent : undefined} />
+            <Figure label={t('Saved')} value={String(saved.length)} />
+            <Figure label={t('Changed since saved')} value={String(changed)} tone={changed ? C.accent : undefined} />
           </Row>
         ) : (
           <Row gap={S.xl} wrap>
-            <Figure label="Planned bids" value={usd(committed)} tone={budget != null && committed > budget ? C.alert : undefined}
-              sub={budget != null ? `${committed > budget ? 'over' : 'of'} your ${usd(budget)} budget` : undefined} />
-            <Figure label="Deposits needed" value={usd(deposits)} tone={C.accent} />
+            <Figure label={t('Planned bids')} value={usd(committed)} tone={budget != null && committed > budget ? C.alert : undefined}
+              sub={budget != null ? t(committed > budget ? 'over your {b} budget' : 'of your {b} budget', { b: usd(budget) }) : undefined} />
+            <Figure label={t('Deposits needed')} value={usd(deposits)} tone={C.accent} />
           </Row>
         )}
       </View>
       <Row gap={6} wrap>
-        <Chip label="Watching" active={seg === 'watching'} onPress={() => setSeg('watching')} count={saved.length} />
-        <Chip label="Bidding" active={seg === 'bidding'} onPress={() => setSeg('bidding')} count={bidding.length} />
-        <Chip label="Closed" active={seg === 'closed'} onPress={() => setSeg('closed')} count={closed.length} />
+        <Chip label={t('Watching')} active={seg === 'watching'} onPress={() => setSeg('watching')} count={saved.length} />
+        <Chip label={t('Bidding')} active={seg === 'bidding'} onPress={() => setSeg('bidding')} count={bidding.length} />
+        <Chip label={t('Closed')} active={seg === 'closed'} onPress={() => setSeg('closed')} count={closed.length} />
       </Row>
 
       {seg === 'watching' ? (
         watch.error ? <ErrorBox error={watch.error} onRetry={watch.refetch} />
           : watch.loading && !watch.data ? <Loading />
-          : !saved.length ? <Empty title="Nothing saved yet" body="Tap Save on any lot to keep an eye on it. You’ll see here when its price drops, its date moves or it leaves the portal. When you’re ready, open it and tap Plan a bid." />
+          : !saved.length ? <Empty title={t('Nothing saved yet')} body={t('Tap Save on any lot to keep an eye on it. You’ll see here when its price drops, its date moves or it leaves the portal. When you’re ready, open it and tap Plan a bid.')} />
           : (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.md }}>
               {saved.map((w) => <WatchItem key={w.lot_id} w={w} width={cardW} onRemoved={watch.refetch} />)}
@@ -82,7 +84,7 @@ export default function MyLots() {
           )
       ) : error ? <ErrorBox error={error} onRetry={refetch} />
         : loading && !data ? <Loading />
-        : !list.length ? <Empty title={seg === 'bidding' ? 'No bids planned' : 'Nothing closed yet'} body="Open a saved lot and tap Plan a bid to get its step-by-step plan with due dates. Nothing is sent to the court or the bank." />
+        : !list.length ? <Empty title={t(seg === 'bidding' ? 'No bids planned' : 'Nothing closed yet')} body={t('Open a saved lot and tap Plan a bid to get its step-by-step plan with due dates. Nothing is sent to the court or the bank.')} />
         : list.map((a) => <AppCard key={a.id} a={a} patch={patch} onDelete={async () => { await api.deleteApplication(a.id); refetch(); }} />)}
     </Screen>
   );
@@ -91,13 +93,13 @@ export default function MyLots() {
 function WatchItem({ w, width, onRemoved }: { w: WatchEntry; width: number; onRemoved: () => void }) {
   const c = w.changes;
   const notes: { text: string; good?: boolean }[] = [];
-  if (c.gone) notes.push({ text: 'No longer listed: auctioned, withdrawn or past its deadline' });
+  if (c.gone) notes.push({ text: t('No longer listed: auctioned, withdrawn or past its deadline') });
   if (c.price_from !== undefined && w.lot) {
     const down = (w.lot.base_value ?? 0) < (c.price_from ?? 0);
-    notes.push({ text: `Min bid ${down ? 'down' : 'up'}: ${usd(c.price_from)} → ${usd(w.lot.base_value)}`, good: down });
+    notes.push({ text: t(down ? 'Min bid down: {a} → {b}' : 'Min bid up: {a} → {b}', { a: usd(c.price_from), b: usd(w.lot.base_value) }), good: down });
   }
-  if (c.round_from !== undefined && w.lot) notes.push({ text: `New round: ${w.lot.round ?? 'relisted'}`, good: true });
-  if (c.date_from && w.lot) notes.push({ text: `Date moved: ${shortDate(c.date_from)} → ${shortDate(w.lot.auction_date)}` });
+  if (c.round_from !== undefined && w.lot) notes.push({ text: t('New round: {r}', { r: roundLabel(w.lot.round) ?? t('relisted') }), good: true });
+  if (c.date_from && w.lot) notes.push({ text: t('Date moved: {a} → {b}', { a: shortDate(c.date_from), b: shortDate(w.lot.auction_date) }) });
 
   if (!w.lot) {
     const l = w.saved;
@@ -105,9 +107,9 @@ function WatchItem({ w, width, onRemoved }: { w: WatchEntry; width: number; onRe
       <Card style={{ width, gap: S.sm, opacity: 0.85 }}>
         <T variant="eyebrow">{sourceLabel(l.source, l.institution)} · {l.code}</T>
         <T variant="h3">{typeLabel(l.type)} · {title(l.canton)}</T>
-        <T variant="small">{title(l.province)} · was {usd(l.base_value)} on {shortDate(l.auction_date)}</T>
+        <T variant="small">{title(l.province)} · {t('was {p} on {d}', { p: usd(l.base_value), d: shortDate(l.auction_date) })}</T>
         <T style={{ color: C.alert }}>{notes[0].text}</T>
-        <Row><Button kind="ghost" label="Remove" onPress={async () => { await api.unwatch(w.lot_id); onRemoved(); }} /></Row>
+        <Row><Button kind="ghost" label={t('Remove')} onPress={async () => { await api.unwatch(w.lot_id); onRemoved(); }} /></Row>
       </Card>
     );
   }
@@ -132,6 +134,9 @@ function AppCard({ a, patch, onDelete }: { a: Application; patch: (id: string, b
   const d = daysUntil(lot.auction_date);
   const pct = a.payment === 'plazo' ? 0.15 : 0.1;
   const overBudget = a.bid_amount != null && a.max_bid != null && a.bid_amount > a.max_bid;
+  // step texts in the current language (stored plans keep the language they were created in)
+  const texts = useMemo(() => stepTexts(lot as any, a.payment, t), [lot, a.payment]);
+  const text = (s: { key: string; title: string; detail: string }) => texts[s.key] ?? s;
 
   return (
     <Card style={{ gap: S.md, padding: 0, overflow: 'hidden' }}>
@@ -140,33 +145,33 @@ function AppCard({ a, patch, onDelete }: { a: Application; patch: (id: string, b
           <View style={{ flex: 1, minWidth: 220, gap: 2 }}>
             <T variant="eyebrow">{sourceLabel(lot.source, lot.institution)} · {lot.code}</T>
             <T variant="h2">{typeLabel(lot.type)} · {title(lot.canton)}</T>
-            <T variant="small">{title(lot.province)} · auction {shortDate(lot.auction_date)} ({inDays(d)})</T>
+            <T variant="small">{title(lot.province)} · {t('auction')} {shortDate(lot.auction_date)} ({inDays(d)})</T>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
             <T style={{ fontFamily: F.monoBold, fontSize: 22 }}>{usd(a.bid_amount)}</T>
-            <T variant="small">deposit {usd((a.bid_amount ?? 0) * pct)} ({a.payment === 'plazo' ? '15%' : '10%'})</T>
+            <T variant="small">{t('deposit')} {usd((a.bid_amount ?? 0) * pct)} ({a.payment === 'plazo' ? '15%' : '10%'})</T>
           </View>
         </Row>
         <View style={styles.progress}><View style={[styles.bar, { width: `${(100 * done) / Math.max(1, a.checklist.length)}%` }]} /></View>
         <Row style={{ justifyContent: 'space-between' }} wrap>
-          <T variant="small">{done}/{a.checklist.length} steps{next ? ` · next: ${next.title}` : ' · all done'}{next?.due ? ` (${inDays(daysUntil(next.due))})` : ''}</T>
-          <T style={styles.status}>{a.status.replace('_', ' ')}</T>
+          <T variant="small">{t('{done}/{n} steps', { done, n: a.checklist.length })}{next ? ` · ${t('next')}: ${text(next).title}` : ` · ${t('all done')}`}{next?.due ? ` (${inDays(daysUntil(next.due))})` : ''}</T>
+          <T style={styles.status}>{t(a.status.replace('_', ' '))}</T>
         </Row>
       </Pressable>
 
       {open && (
         <View style={{ paddingHorizontal: S.lg, paddingBottom: S.lg, gap: S.md }}>
           <Row wrap gap={6}>
-            {STATUSES.map(([k, l]) => <Chip key={k} label={l} active={a.status === k} onPress={() => patch(a.id, { status: k })} />)}
+            {STATUSES.map(([k, l]) => <Chip key={k} label={t(l)} active={a.status === k} onPress={() => patch(a.id, { status: k })} />)}
           </Row>
           <Row wrap gap={S.md} style={{ alignItems: 'flex-end' }}>
-            <Field label="Your bid" prefix="$" value={bid} onChangeText={setBid} keyboardType="numeric" onBlur={() => patch(a.id, { bid_amount: Number(bid) || null })} />
+            <Field label={t('Your bid')} prefix="$" value={bid} onChangeText={setBid} keyboardType="numeric" onBlur={() => patch(a.id, { bid_amount: Number(bid) || null })} />
             <Row gap={6}>
-              <Chip label="Cash 10%" active={a.payment === 'contado'} onPress={() => patch(a.id, { payment: 'contado' })} />
-              <Chip label="Instalments 15%" active={a.payment === 'plazo'} onPress={() => patch(a.id, { payment: 'plazo' })} />
+              <Chip label={t('Cash 10%')} active={a.payment === 'contado'} onPress={() => patch(a.id, { payment: 'contado' })} />
+              <Chip label={t('Instalments 15%')} active={a.payment === 'plazo'} onPress={() => patch(a.id, { payment: 'plazo' })} />
             </Row>
           </Row>
-          {overBudget && <T style={{ color: C.alert }}>Above your max bid of {usd(a.max_bid)} for a 20% margin.</T>}
+          {overBudget && <T style={{ color: C.alert }}>{t('Above your max bid of {m} for your target margin.', { m: usd(a.max_bid) })}</T>}
 
           <View style={{ gap: 2 }}>
             {a.checklist.map((s) => {
@@ -177,12 +182,12 @@ function AppCard({ a, patch, onDelete }: { a: Application; patch: (id: string, b
                   <View style={[styles.box, s.done && { backgroundColor: C.bid, borderColor: C.bid }]}>{s.done && <T style={{ color: C.paper, fontFamily: F.monoBold, fontSize: 12 }}>✓</T>}</View>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Row style={{ justifyContent: 'space-between' }} wrap>
-                      <T variant="bodyMed" style={s.done ? { color: C.inkFaint, textDecorationLine: 'line-through' } : undefined}>{s.title}</T>
+                      <T variant="bodyMed" style={s.done ? { color: C.inkFaint, textDecorationLine: 'line-through' } : undefined}>{text(s).title}</T>
                       {s.due && <T style={[styles.due, late && { color: C.alert }]}>{shortDate(s.due)} · {inDays(n)}</T>}
                     </Row>
-                    {!s.done && <T variant="small">{s.detail}</T>}
+                    {!s.done && <T variant="small">{text(s).detail}</T>}
                     {!s.done && s.url && (
-                      <Pressable onPress={() => WebBrowser.openBrowserAsync(s.url!)}><T style={{ fontFamily: F.bodySemi, fontSize: 13, color: C.accent }}>Open portal ↗</T></Pressable>
+                      <Pressable onPress={() => WebBrowser.openBrowserAsync(s.url!)}><T style={{ fontFamily: F.bodySemi, fontSize: 13, color: C.accent }}>{t('Open portal ↗')}</T></Pressable>
                     )}
                   </View>
                 </Pressable>
@@ -190,9 +195,9 @@ function AppCard({ a, patch, onDelete }: { a: Application; patch: (id: string, b
             })}
           </View>
           <Row gap={S.sm} wrap>
-            <Link href={{ pathname: '/lot/[id]', params: { id: a.lot_id } }} asChild><Pressable><T style={{ fontFamily: F.bodySemi, color: C.accent }}>Open lot analysis →</T></Pressable></Link>
+            <Link href={{ pathname: '/lot/[id]', params: { id: a.lot_id } }} asChild><Pressable><T style={{ fontFamily: F.bodySemi, color: C.accent }}>{t('Open lot analysis →')}</T></Pressable></Link>
             <View style={{ flex: 1 }} />
-            <Button kind="ghost" label="Remove" onPress={onDelete} />
+            <Button kind="ghost" label={t('Remove')} onPress={onDelete} />
           </Row>
         </View>
       )}

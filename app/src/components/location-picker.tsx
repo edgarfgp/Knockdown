@@ -7,6 +7,7 @@ import { title } from '@/lib/format';
 import type { Place } from '@/lib/types';
 
 import { Chip, Eyebrow, Row, T } from './ui';
+import { t } from '@/lib/i18n';
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -40,16 +41,16 @@ export function LocationPicker({ province, canton, onChange }: {
   return (
     <View style={styles.box}>
       <Row style={{ justifyContent: 'space-between', alignItems: 'center' }} wrap gap={S.sm}>
-        <Eyebrow>Where</Eyebrow>
+        <Eyebrow>{t('Where')}</Eyebrow>
         {province ? (
-          <Pressable onPress={() => pick(undefined, undefined)} style={styles.current} accessibilityLabel="Clear location">
-            <T style={styles.currentText}>{canton ? `${title(canton)}, ${title(province)}` : title(province)} · {n} upcoming</T>
+          <Pressable onPress={() => pick(undefined, undefined)} style={styles.current} accessibilityLabel={t('Clear location')}>
+            <T style={styles.currentText}>{canton ? `${title(canton)}, ${title(province)}` : title(province)} · {t('{n} upcoming', { n })}</T>
             <T style={[styles.currentText, { opacity: 0.7 }]}>  ✕</T>
           </Pressable>
-        ) : <T variant="small">All of Ecuador</T>}
+        ) : <T variant="small">{t('All of Ecuador')}</T>}
       </Row>
 
-      <TextInput value={text} onChangeText={setText} placeholder="Type a province or canton, e.g. Loja" placeholderTextColor={C.inkFaint}
+      <TextInput value={text} onChangeText={setText} placeholder={t('Type a province or canton, e.g. Loja')} placeholderTextColor={C.inkFaint}
         onFocus={() => { if (blurTimer.current) clearTimeout(blurTimer.current); setFocused(true); }}
         onBlur={() => { blurTimer.current = setTimeout(() => setFocused(false), 200); }}
         onSubmitEditing={() => { const h = hits[0]; if (h) pick(h.province, h.canton ?? undefined); }}
@@ -63,13 +64,13 @@ export function LocationPicker({ province, canton, onChange }: {
                 style={({ hovered }: any) => StyleSheet.flatten([styles.hit, hovered && { backgroundColor: C.paperDeep }])}>
                 <View style={{ flex: 1 }}>
                   <T variant="bodyMed">{title(h.canton ?? h.province)}</T>
-                  <T variant="small">{h.canton ? `Canton in ${title(h.province)}` : 'Whole province'}</T>
+                  <T variant="small">{h.canton ? t('Canton in {p}', { p: title(h.province) }) : t('Whole province')}</T>
                 </View>
                 <T style={styles.count}>{h.n}</T>
               </Pressable>
             ))}
           </View>
-        ) : <T variant="small">No upcoming lots in a place called “{text.trim()}”.</T>
+        ) : <T variant="small">{t('No upcoming lots in a place called “{q}”.', { q: text.trim() })}</T>
       ) : (
         <Row wrap gap={6}>
           {provinces.map((p) => <Chip key={p.province} label={title(p.province)} count={p.n} active={province === p.province && !canton} onPress={() => pick(p.province)} />)}
@@ -78,7 +79,7 @@ export function LocationPicker({ province, canton, onChange }: {
 
       {province && !open && cantons.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-          <Chip label={`All of ${title(province)}`} active={!canton} onPress={() => onChange(province, undefined)} />
+          <Chip label={t('All of {p}', { p: title(province) })} active={!canton} onPress={() => onChange(province, undefined)} />
           {cantons.map((c) => <Chip key={c.canton!} label={title(c.canton!)} count={c.n} active={canton === c.canton} onPress={() => onChange(province, c.canton!)} />)}
         </ScrollView>
       )}

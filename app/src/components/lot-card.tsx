@@ -9,6 +9,7 @@ import type { Lot } from '@/lib/types';
 
 import { SaveButton } from './save-button';
 import { Eyebrow, Row, Stamp, T } from './ui';
+import { t } from '@/lib/i18n';
 
 export function LotCard({ lot, width, onSaveChange }: { lot: Lot; width: number | `${number}%`; onSaveChange?: (saved: boolean) => void }) {
   const days = daysUntil(lot.auction_date);
@@ -37,25 +38,25 @@ export function LotCard({ lot, width, onSaveChange }: { lot: Lot; width: number 
               <T variant="h3" numberOfLines={1}>{lot.type_group === 'vehicle' && vehicleName(lot) ? vehicleName(lot) : typeLabel(lot.type)}{lot.built_m2 ? ` · ${Math.round(lot.built_m2)} m²` : lot.land_m2 ? ` · ${Math.round(lot.land_m2).toLocaleString('en-US')} m²` : ''}</T>
               <T variant="small" numberOfLines={1}>{title(lot.canton)}, {title(lot.province)}</T>
               {lot.type_group === 'vehicle' && <T variant="small" numberOfLines={1} style={{ color: C.ink }}>{vehicleFacts(lot)}</T>}
-              {!lot.built_m2 && !lot.land_m2 && lot.type_group !== 'vehicle' && <T variant="small" style={{ color: C.inkFaint, fontStyle: 'italic' }}>Size not stated</T>}
+              {!lot.built_m2 && !lot.land_m2 && lot.type_group !== 'vehicle' && <T variant="small" style={{ color: C.inkFaint, fontStyle: 'italic' }}>{t('Size not stated')}</T>}
             </View>
             <Stamp verdict={lot.verdict} size="sm" />
           </Row>
 
           <Row gap={S.lg} style={{ alignItems: 'flex-end' }}>
             <View>
-              <Eyebrow>Min bid</Eyebrow>
+              <Eyebrow>{t('Min bid')}</Eyebrow>
               <T style={styles.price}>{usd(lot.base_value)}</T>
             </View>
             {lot.suggested_bid != null && (
               <View>
-                <Eyebrow color={C.bid}>Offer</Eyebrow>
+                <Eyebrow color={C.bid}>{t('Offer')}</Eyebrow>
                 <T style={[styles.priceSm, { color: C.bid }]}>{compactUsd(lot.suggested_bid)}</T>
               </View>
             )}
             {lot.est_profit != null && lot.est_profit > 0 && (
               <View>
-                <Eyebrow>Upside</Eyebrow>
+                <Eyebrow>{t('Upside')}</Eyebrow>
                 <T style={styles.priceSm}>{compactUsd(lot.est_profit)}</T>
               </View>
             )}
@@ -63,7 +64,7 @@ export function LotCard({ lot, width, onSaveChange }: { lot: Lot; width: number 
 
           <Row style={{ justifyContent: 'space-between' }}>
             <T style={[styles.date, urgent && { color: C.alert }]}>{shortDate(lot.auction_date)} · {inDays(days)}</T>
-            {lot.application_status && <T style={styles.tracking}>● {lot.application_status.replace('_', ' ')}</T>}
+            {lot.application_status && <T style={styles.tracking}>● {t(lot.application_status.replace('_', ' '))}</T>}
           </Row>
           {(flags.length > 0 || lot.border_zone) && (
             <Row wrap gap={4}>

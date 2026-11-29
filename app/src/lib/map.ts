@@ -2,16 +2,17 @@ import type { MapPoint } from '@/components/lot-map';
 
 import { compactUsd } from './format';
 import type { Lot } from './types';
+import { t } from '@/lib/i18n';
 
 export type Precision = 'exact' | 'street' | 'neighbourhood' | 'parish' | 'canton';
 
-export const PRECISION_LABEL: Record<Precision, string> = {
+export const PRECISION_LABEL: Record<Precision, string> = new Proxy({
   exact: 'Exact: coordinates are in the listing',
   street: 'Street level (approximate)',
   neighbourhood: 'Neighbourhood level (approximate)',
   parish: 'Parish or town centre (approximate)',
   canton: 'Canton centre only (approximate)',
-};
+} as Record<Precision, string>, { get: (o, k) => t(o[k as Precision]) });
 
 // how far apart to spread lots that share one approximate point, so each can be tapped
 const SPREAD_M: Record<Precision, number> = { exact: 0, street: 60, neighbourhood: 180, parish: 500, canton: 1600 };

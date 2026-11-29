@@ -26,6 +26,23 @@ type Props = {
 };
 
 const STYLE = 'https://tiles.openfreemap.org/styles/positron';
+
+// The OpenMapTiles styles compare properties some features don't have (["<=", ["get", "rank"], 3]); MapLibre
+// then logs "Expected value to be of type number, but found null". Give missing numbers a value no filter matches.
+function guardNumbers(e: any): any {
+  if (!Array.isArray(e)) return e;
+  if (['<', '<=', '>', '>='].includes(e[0])) {
+    return [e[0], ...e.slice(1).map((a: any) => (Array.isArray(a) && a[0] === 'get' ? ['coalesce', a, -1e9] : guardNumbers(a)))];
+  }
+  return e.map(guardNumbers);
+}
+function patchStyle(style: any) {
+  for (const l of style.layers ?? []) {
+    if (l.filter) l.filter = guardNumbers(l.filter);
+    for (const part of ['layout', 'paint']) for (const k in l[part] ?? {}) l[part][k] = guardNumbers(l[part][k]);
+  }
+  return style;
+}
 const ECUADOR: [number, number, number, number] = [-81.1, -5.05, -75.2, 1.5];
 
 function geojson(points: MapPoint[]) {
@@ -57,9 +74,10 @@ export default function LotMap({ points, selected, fitKey, borderUrl, colors, mi
   useEffect(() => {
     if (!box.current) return;
     const m = new maplibregl.Map({
-      container: box.current, style: STYLE, bounds: bounds(points), fitBoundsOptions: { padding: 40, maxZoom: maxFitZoom },
+      container: box.current, bounds: bounds(points), fitBoundsOptions: { padding: 40, maxZoom: maxFitZoom },
       minZoom, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false,
     });
+    m.setStyle(STYLE, { transformStyle: (_prev, next) => patchStyle(next) });
     m.touchZoomRotate.disableRotation();
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     m.addControl(new maplibregl.FullscreenControl(), 'top-right');

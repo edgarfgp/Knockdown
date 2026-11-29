@@ -5,6 +5,7 @@ import { C, F, R } from '@/constants/theme';
 import { api } from '@/lib/api';
 
 import { T } from './ui';
+import { t } from '@/lib/i18n';
 
 /** One-tap save to the watchlist. Undoing is the same tap, so no confirmation. */
 export function SaveButton({ lotId, saved, onChange, tone = 'light' }: {
@@ -25,9 +26,9 @@ export function SaveButton({ lotId, saved, onChange, tone = 'light' }: {
   };
   const dark = tone === 'dark';
   return (
-    <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={on ? 'Remove from watchlist' : 'Save to watchlist'}
+    <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={on ? t('Remove from watchlist') : t('Save to watchlist')}
       style={StyleSheet.flatten([styles.btn, dark ? styles.dark : styles.light, on && (dark ? styles.darkOn : styles.lightOn)])}>
-      <T style={StyleSheet.flatten([styles.text, { color: on ? (dark ? C.ink : C.paper) : dark ? C.paper : C.ink }])}>{on ? '✓ Saved' : '+ Save'}</T>
+      <T style={StyleSheet.flatten([styles.text, { color: on ? (dark ? C.ink : C.paper) : dark ? C.paper : C.ink }])}>{on ? t('✓ Saved') : t('+ Save')}</T>
     </Pressable>
   );
 }

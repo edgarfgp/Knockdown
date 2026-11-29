@@ -6,6 +6,7 @@ import { C, F, R, S } from '@/constants/theme';
 import { photoUri } from '@/lib/format';
 
 import { T } from './ui';
+import { t } from '@/lib/i18n';
 
 /** Swipeable photos with a counter; arrows on web where there is no swipe. */
 export function PhotoGallery({ photos, height = 300 }: { photos: string[]; height?: number }) {
@@ -37,10 +38,10 @@ export function PhotoGallery({ photos, height = 300 }: { photos: string[]; heigh
         <>
           <View style={styles.count}><T style={styles.countText}>{i + 1} / {photos.length}</T></View>
           {Platform.OS === 'web' && i > 0 && (
-            <Pressable onPress={() => go(i - 1)} style={[styles.arrow, { left: S.sm }]} accessibilityLabel="Previous photo"><T style={styles.arrowText}>‹</T></Pressable>
+            <Pressable onPress={() => go(i - 1)} style={[styles.arrow, { left: S.sm }]} accessibilityLabel={t('Previous photo')}><T style={styles.arrowText}>‹</T></Pressable>
           )}
           {Platform.OS === 'web' && i < photos.length - 1 && (
-            <Pressable onPress={() => go(i + 1)} style={[styles.arrow, { right: S.sm }]} accessibilityLabel="Next photo"><T style={styles.arrowText}>›</T></Pressable>
+            <Pressable onPress={() => go(i + 1)} style={[styles.arrow, { right: S.sm }]} accessibilityLabel={t('Next photo')}><T style={styles.arrowText}>›</T></Pressable>
           )}
           <View style={styles.dots} pointerEvents="none">
             {photos.map((p, k) => <View key={p} style={[styles.dot, k === i && styles.dotOn]} />)}

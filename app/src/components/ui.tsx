@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { C, F, MaxWidth, R, S } from '@/constants/theme';
 import { refreshData } from '@/lib/api';
+import { t } from '@/lib/i18n';
 
 const PULL = 70;  // px to pull down at the top before releasing refreshes
 
@@ -57,7 +58,7 @@ export function Screen({ children, scroll = true, onEndReached }: { children: Re
       scrollEventThrottle={50}>
       {web && (pull > 10 || refreshing) && (
         <View style={styles.pull}>
-          {refreshing ? <ActivityIndicator color={C.ink} /> : <T variant="small">{pull >= PULL ? 'Release to refresh' : 'Pull to refresh'}</T>}
+          {refreshing ? <ActivityIndicator color={C.ink} /> : <T variant="small">{pull >= PULL ? t('Release to refresh') : t('Pull to refresh')}</T>}
         </View>
       )}
       {inner}
@@ -90,7 +91,7 @@ export function Chip({ label, active, onPress, count, tone = 'ink' }: { label: s
 export function Stamp({ verdict, size = 'md' }: { verdict: string | null; size?: 'sm' | 'md' | 'lg' }) {
   if (!verdict) return null;
   const tone = verdict === 'BID' ? [C.bid, C.bidSoft] : verdict.startsWith('BID') ? [C.thin, C.thinSoft] : [C.pass, C.passSoft];
-  const label = verdict === 'BID (thin)' ? 'THIN' : verdict;
+  const label = t(verdict === 'BID (thin)' ? 'THIN' : verdict);
   const pad = size === 'lg' ? { paddingHorizontal: 14, paddingVertical: 6 } : size === 'sm' ? { paddingHorizontal: 6, paddingVertical: 2 } : { paddingHorizontal: 9, paddingVertical: 3 };
   return (
     <View style={[styles.stamp, pad, { borderColor: tone[0], backgroundColor: tone[1] }]}>
@@ -144,9 +145,9 @@ export function Loading() {
 export function ErrorBox({ error, onRetry }: { error: Error; onRetry?: () => void }) {
   return (
     <Card style={{ borderColor: C.alert, gap: S.sm }}>
-      <T variant="h3" style={{ color: C.alert }}>Couldn’t load</T>
+      <T variant="h3" style={{ color: C.alert }}>{t('Couldn’t load')}</T>
       <T>{error.message}. Check the API address and token in Settings.</T>
-      {onRetry && <View style={{ alignSelf: 'flex-start' }}><Button kind="ghost" label="Retry" onPress={onRetry} /></View>}
+      {onRetry && <View style={{ alignSelf: 'flex-start' }}><Button kind="ghost" label={t('Retry')} onPress={onRetry} /></View>}
     </Card>
   );
 }

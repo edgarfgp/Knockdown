@@ -7,6 +7,7 @@ import type { Lot } from '@/lib/types';
 
 import { MAP_COLORS } from './board-map';
 import { Card, Eyebrow, Loading, Row, T } from './ui';
+import { t } from '@/lib/i18n';
 
 const LotMap = lazy(() => import('./lot-map'));
 const ZOOM: Record<Precision, number> = { exact: 16, street: 15, neighbourhood: 14, parish: 12, canton: 10 };
@@ -19,9 +20,9 @@ export function LotMiniMap({ lot }: { lot: Lot }) {
   return (
     <Card style={{ gap: S.sm }}>
       <Row style={{ justifyContent: 'space-between', alignItems: 'center' }} wrap gap={S.sm}>
-        <Eyebrow>Location</Eyebrow>
+        <Eyebrow>{t('Location')}</Eyebrow>
         <Pressable onPress={() => Linking.openURL(googleMapsUrl(lot.lat!, lot.lon!))}>
-          <T style={styles.link}>Open in Google Maps ↗</T>
+          <T style={styles.link}>{t('Open in Google Maps ↗')}</T>
         </Pressable>
       </Row>
       <View style={styles.box}>
@@ -31,7 +32,7 @@ export function LotMiniMap({ lot }: { lot: Lot }) {
         </Suspense>
       </View>
       <T variant="small" style={prec === 'exact' ? undefined : { color: C.thin }}>
-        {PRECISION_LABEL[prec]}.{prec === 'exact' ? '' : ' Confirm the plot with the court file or the registry before visiting.'}
+        {PRECISION_LABEL[prec]}.{prec === 'exact' ? '' : ' ' + t('Confirm the plot with the court file or the registry before visiting.')}
       </T>
     </Card>
   );

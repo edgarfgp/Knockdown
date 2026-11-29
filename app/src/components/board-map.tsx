@@ -11,6 +11,7 @@ import { DATA_URL } from '@/lib/static-backend';
 import type { Filters, Lot } from '@/lib/types';
 
 import { Chip, ErrorBox, Loading, Row, Stamp, T } from './ui';
+import { t } from '@/lib/i18n';
 
 const LotMap = lazy(() => import('./lot-map'));  // MapLibre is ~1 MB: only load it when the map is opened
 
@@ -52,17 +53,16 @@ export function BoardMap({ filters }: { filters: Filters }) {
       </View>
 
       <Row wrap gap={S.md} style={{ alignItems: 'center' }}>
-        <Legend color={C.bid} label="Worth bidding" />
-        <Legend color={C.thin} label="Thin" />
-        <Legend color={C.pass} label="Pass" />
-        <Legend color={C.ink} label="Exact" solid />
-        <Legend color={C.ink} label="Approximate" />
-        <Chip label="Border zone" active={border} onPress={() => setBorder(!border)} />
+        <Legend color={C.bid} label={t('Worth bidding')} />
+        <Legend color={C.thin} label={t('Thin')} />
+        <Legend color={C.pass} label={t('Pass')} />
+        <Legend color={C.ink} label={t('Exact')} solid />
+        <Legend color={C.ink} label={t('Approximate')} ring />
+        <Chip label={t('Border zone')} active={border} onPress={() => setBorder(!border)} />
       </Row>
       <T variant="small">
-        {points.length.toLocaleString('en-US')} lots on the map, {exact} at an exact spot (vehicles aren’t mapped). The rest are placed by street,
-        neighbourhood, parish or canton, so hollow rings show the area, not the plot.
-        {missing > 0 ? ` ${missing} not placed yet.` : ''} Pinch or scroll to zoom; tap a number to zoom into a group.
+        {t('{n} lots on the map, {exact} at an exact spot (vehicles aren’t mapped). The rest are placed by street, neighbourhood, parish or canton, so hollow rings show the area, not the plot.', { n: points.length.toLocaleString('en-US'), exact })}
+        {missing > 0 ? ' ' + t('{n} not placed yet.', { n: missing }) : ''} {t('Pinch or scroll to zoom; tap a number to zoom into a group.')}
       </T>
     </View>
   );
@@ -83,24 +83,23 @@ function SelectedLot({ lot, onClose }: { lot: Lot; onClose: () => void }) {
               <T style={styles.price}>{usd(lot.base_value)}</T>
               <Stamp verdict={lot.verdict} size="sm" />
             </Row>
-            <T style={styles.link}>Open lot →</T>
+            <T style={styles.link}>{t('Open lot →')}</T>
           </View>
         </Pressable>
       </Link>
       <View style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <Pressable onPress={onClose} accessibilityLabel="Close" hitSlop={10}><T style={styles.close}>✕</T></Pressable>
-        {lot.lat != null && <Pressable onPress={() => Linking.openURL(googleMapsUrl(lot.lat!, lot.lon!))} hitSlop={6}><T style={styles.link}>Maps ↗</T></Pressable>}
+        <Pressable onPress={onClose} accessibilityLabel={t('Close')} hitSlop={10}><T style={styles.close}>✕</T></Pressable>
+        {lot.lat != null && <Pressable onPress={() => Linking.openURL(googleMapsUrl(lot.lat!, lot.lon!))} hitSlop={6}><T style={styles.link}>{t('Maps ↗')}</T></Pressable>}
       </View>
     </View>
   );
 }
 
-const PRECISION_SHORT: Record<Precision, string> = {
+const PRECISION_SHORT: Record<Precision, string> = new Proxy({
   exact: 'Exact location', street: 'Street (approx.)', neighbourhood: 'Neighbourhood (approx.)', parish: 'Parish centre (approx.)', canton: 'Canton centre (approx.)',
-};
+} as Record<Precision, string>, { get: (o, k) => t(o[k as Precision]) });
 
-function Legend({ color, label, solid }: { color: string; label: string; solid?: boolean }) {
-  const ring = label === 'Approximate';
+function Legend({ color, label, solid, ring }: { color: string; label: string; solid?: boolean; ring?: boolean }) {
   return (
     <Row gap={6} style={{ alignItems: 'center' }}>
       <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: ring ? 'transparent' : solid ? color : color, borderWidth: ring ? 2 : 0, borderColor: color }} />

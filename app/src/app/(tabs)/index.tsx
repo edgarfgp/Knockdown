@@ -10,6 +10,7 @@ import { C, F, MaxWidth, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
 import { shortDate, TYPE_LABEL } from '@/lib/format';
 import type { Filters, Lot } from '@/lib/types';
+import { t } from '@/lib/i18n';
 
 const SORTS = [
   ['score', 'Best score'], ['profit', 'Upside'], ['discount', 'Discount'], ['price', 'Cheapest'], ['date', 'Soonest'], ['newest', 'Newest'],
@@ -74,7 +75,7 @@ export default function Board() {
   const totals = useMemo(() => facets.data?.sources.reduce((a, s) => a + s.n, 0) ?? 0, [facets.data]);
 
   const saveScenario = async () => {
-    const name = globalThis.prompt?.('Name this scenario') ?? `Scenario ${new Date().toLocaleDateString()}`;
+    const name = globalThis.prompt?.(t('Name this scenario')) ?? `${t('Scenario')} ${new Date().toLocaleDateString()}`;
     if (!name) return;
     await api.createScenario({ name, filters, sort });
     scenarios.refetch();
@@ -84,15 +85,15 @@ export default function Board() {
     <Screen onEndReached={view === 'list' ? loadMore : undefined}>
       {/* masthead */}
       <View style={styles.mast}>
-        <Eyebrow>Live board · {sync ? `synced ${shortDate(sync.updated_at)}` : 'not synced yet'}</Eyebrow>
-        <T variant="display">{total.toLocaleString('en-US')} <T variant="display" style={{ color: C.inkFaint }}>lots</T></T>
-        <T variant="small">of {totals.toLocaleString('en-US')} upcoming auctions from the courts, BIESS and CFN</T>
+        <Eyebrow>{t('Live board')} · {sync ? t('synced {d}', { d: shortDate(sync.updated_at) }) : t('not synced yet')}</Eyebrow>
+        <T variant="display">{total.toLocaleString('en-US')} <T variant="display" style={{ color: C.inkFaint }}>{t('lots')}</T></T>
+        <T variant="small">{t('of {n} upcoming auctions from the courts, BIESS and CFN', { n: totals.toLocaleString('en-US') })}</T>
       </View>
 
       {/* scenario strip */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         {scenarios.data?.map((s) => (
-          <Chip key={s.id} label={s.name} count={s.count} tone="bid" active={activeScenario === s.id}
+          <Chip key={s.id} label={t(s.name)} count={s.count} tone="bid" active={activeScenario === s.id}
             onPress={() => { setFilters(s.filters); setSort(s.sort); setActiveScenario(s.id); router.setParams({ scenario: s.id }); }} />
         ))}
       </ScrollView>
@@ -102,38 +103,38 @@ export default function Board() {
       {/* search + filters */}
       <View style={styles.panel}>
         <Row gap={S.sm}>
-          <TextInput value={q} onChangeText={setQ} placeholder="Search code, parish, address, description…" placeholderTextColor={C.inkFaint} style={styles.search} />
+          <TextInput value={q} onChangeText={setQ} placeholder={t('Search code, parish, address, description…')} placeholderTextColor={C.inkFaint} style={styles.search} />
           <Pressable onPress={() => setShowFilters((x) => !x)} style={styles.filterBtn}>
-            <T style={{ fontFamily: F.bodySemi, color: C.ink }}>{showFilters ? 'Hide filters' : `Filters${activeCount ? ` · ${activeCount}` : ''}`}</T>
+            <T style={{ fontFamily: F.bodySemi, color: C.ink }}>{showFilters ? t('Hide filters') : `${t('Filters')}${activeCount ? ` · ${activeCount}` : ''}`}</T>
           </Pressable>
         </Row>
         {showFilters && (
           <View style={{ gap: S.md }}>
-            <FilterRow label="Sort by">
-              {SORTS.map(([k, l]) => <Chip key={k} label={l} active={sort === k} onPress={() => setSort(k)} />)}
+            <FilterRow label={t('Sort by')}>
+              {SORTS.map(([k, l]) => <Chip key={k} label={t(l)} active={sort === k} onPress={() => setSort(k)} />)}
             </FilterRow>
-            <FilterRow label="Verdict">
-              <Chip label="Worth bidding" active={filters.verdict === 'BID'} onPress={() => toggle('verdict', 'BID')} />
-              <Chip label="Pass" active={filters.verdict === 'PASS'} onPress={() => toggle('verdict', 'PASS')} />
-              <Chip label="No red flags" active={!!filters.no_flags} onPress={() => set({ no_flags: !filters.no_flags })} />
-              <Chip label="Instalments OK" active={!!filters.instalments} onPress={() => set({ instalments: !filters.instalments })} />
-              <Chip label="Foreigner can buy" active={!!filters.foreign_ok} onPress={() => set({ foreign_ok: !filters.foreign_ok })} />
-              <Chip label="Size known" active={!!filters.size_known} onPress={() => set({ size_known: !filters.size_known })} />
+            <FilterRow label={t('Verdict')}>
+              <Chip label={t('Worth bidding')} active={filters.verdict === 'BID'} onPress={() => toggle('verdict', 'BID')} />
+              <Chip label={t('Pass')} active={filters.verdict === 'PASS'} onPress={() => toggle('verdict', 'PASS')} />
+              <Chip label={t('No red flags')} active={!!filters.no_flags} onPress={() => set({ no_flags: !filters.no_flags })} />
+              <Chip label={t('Instalments OK')} active={!!filters.instalments} onPress={() => set({ instalments: !filters.instalments })} />
+              <Chip label={t('Foreigner can buy')} active={!!filters.foreign_ok} onPress={() => set({ foreign_ok: !filters.foreign_ok })} />
+              <Chip label={t('Size known')} active={!!filters.size_known} onPress={() => set({ size_known: !filters.size_known })} />
             </FilterRow>
-            <FilterRow label="Type">
+            <FilterRow label={t('Type')}>
               {facets.data?.types.map((t) => (
                 <Chip key={t.type_group} label={TYPE_LABEL[t.type_group] ?? t.type_group} count={t.n}
                   active={filters.type_group === t.type_group} onPress={() => toggle('type_group', t.type_group)} />
               ))}
             </FilterRow>
-            <FilterRow label="Price and timing">
+            <FilterRow label={t('Price and timing')}>
               {[15000, 30000, 50000, 100000].map((p) => (
                 <Chip key={p} label={`≤ $${p / 1000}k`} active={filters.max_price === p} onPress={() => toggle('max_price', p)} />
               ))}
-              <Chip label="Discounted only" active={filters.max_base_pct === 99} onPress={() => toggle('max_base_pct', 99)} />
-              <Chip label="Next 14 days" active={filters.days === 14} onPress={() => toggle('days', 14)} />
+              <Chip label={t('Discounted only')} active={filters.max_base_pct === 99} onPress={() => toggle('max_base_pct', 99)} />
+              <Chip label={t('Next 14 days')} active={filters.days === 14} onPress={() => toggle('days', 14)} />
             </FilterRow>
-            <FilterRow label="Source">
+            <FilterRow label={t('Source')}>
               {facets.data?.sources.map((src) => {
                 const on = filters.source === src.source && filters.institution === (src.institution ?? undefined);
                 return (
@@ -143,20 +144,20 @@ export default function Board() {
               })}
             </FilterRow>
             <Row gap={6} wrap>
-              <Button kind="ghost" label="Reset" onPress={() => { setFilters({}); setQ(''); setSort('score'); setActiveScenario(null); }} />
-              <Button kind="ghost" label="Save as scenario" onPress={saveScenario} />
+              <Button kind="ghost" label={t('Reset')} onPress={() => { setFilters({}); setQ(''); setSort('score'); setActiveScenario(null); }} />
+              <Button kind="ghost" label={t('Save as scenario')} onPress={saveScenario} />
             </Row>
           </View>
         )}
       </View>
 
       <Row gap={6} style={{ alignItems: 'center' }}>
-        <Chip label="List" active={view === 'list'} onPress={() => setView('list')} />
-        <Chip label="Map" active={view === 'map'} onPress={() => setView('map')} />
+        <Chip label={t('List')} active={view === 'list'} onPress={() => setView('list')} />
+        <Chip label={t('Map')} active={view === 'map'} onPress={() => setView('map')} />
         <View style={{ flex: 1 }} />
         {view === 'list' && (
           <Pressable onPress={() => setShowFilters(true)} hitSlop={8}>
-            <T variant="small">Sorted by <T variant="small" style={{ color: C.ink, fontFamily: F.bodySemi }}>{SORTS.find(([k]) => k === sort)?.[1]}</T></T>
+            <T variant="small">{t('Sorted by')} <T variant="small" style={{ color: C.ink, fontFamily: F.bodySemi }}>{t(SORTS.find(([k]) => k === sort)?.[1] ?? '')}</T></T>
           </Pressable>
         )}
       </Row>
@@ -164,7 +165,7 @@ export default function Board() {
       {view === 'map' ? <BoardMap filters={filters} />
         : lots.error ? <ErrorBox error={lots.error} onRetry={lots.refetch} />
         : lots.loading && !items.length ? <Loading />
-        : !items.length ? <Empty title="Nothing matches" body="Loosen a filter or reset the view." />
+        : !items.length ? <Empty title={t('Nothing matches')} body={t('Loosen a filter or reset the view.')} />
         : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
             {items.map((l) => <LotCard key={l.id} lot={l} width={cardW} />)}
@@ -172,7 +173,7 @@ export default function Board() {
         )}
       {view === 'list' && items.length > 0 && items.length < total && (
         <View style={{ alignItems: 'center' }}>
-          <Button kind="ghost" label={more ? 'Loading…' : `Load more (${total - items.length} left)`} onPress={loadMore} />
+          <Button kind="ghost" label={more ? t('Loading…') : t('Load more ({n} left)', { n: total - items.length })} onPress={loadMore} />
         </View>
       )}
     </Screen>

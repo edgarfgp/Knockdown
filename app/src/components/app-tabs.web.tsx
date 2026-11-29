@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { C, F, MaxWidth, S } from '@/constants/theme';
 
+import { t as tr } from '@/lib/i18n';
+
 import { T } from './ui';
 
 const TABS = [
@@ -27,7 +29,7 @@ export default function AppTabs() {
       <T style={styles.brandMark}>K</T>
       <View>
         <T style={styles.brandText}>Knockdown.</T>
-        <T style={styles.brandSub}>ECUADOR · PROPERTY AUCTIONS</T>
+        <T style={styles.brandSub}>{tr('ECUADOR · PROPERTY AUCTIONS')}</T>
       </View>
     </View>
   );
@@ -40,7 +42,7 @@ export default function AppTabs() {
         <TabList asChild>
           <View style={StyleSheet.flatten([styles.bottom, { paddingBottom: Math.max(insets.bottom, 6) }])}>
             {TABS.map((t) => (
-              <TabTrigger key={t.name} name={t.name} href={t.href} asChild><BottomButton path={t.href}>{t.label}</BottomButton></TabTrigger>
+              <TabTrigger key={t.name} name={t.name} href={t.href} asChild><BottomButton path={t.href}>{tr(t.label)}</BottomButton></TabTrigger>
             ))}
           </View>
         </TabList>
@@ -54,7 +56,7 @@ export default function AppTabs() {
           {brand}
           <View style={{ flexGrow: 1 }} />
           {TABS.map((t) => (
-            <TabTrigger key={t.name} name={t.name} href={t.href} asChild><TabButton path={t.href}>{t.label}</TabButton></TabTrigger>
+            <TabTrigger key={t.name} name={t.name} href={t.href} asChild><TabButton path={t.href}>{tr(t.label)}</TabButton></TabTrigger>
           ))}
         </View>
       </TabList>
