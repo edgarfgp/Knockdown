@@ -37,10 +37,15 @@ def main():
     ap.add_argument("--out", default="deals")
     ap.add_argument("--json-dir", default="../app/public/data", help="static data for the web app (GitHub Pages)")
     ap.add_argument("--photo-limit", type=int, default=0, help="max court photos to fetch this run (0 = all)")
+    ap.add_argument("--deadline-minutes", type=float, default=0,
+                    help="whole-run budget: photos and map lookups shrink so analyze/export still finish (0 = none)")
     ap.add_argument("--geo-minutes", type=float, default=30, help="time budget for map lookups this run")
     ap.add_argument("--photo-minutes", type=float, default=50,
                     help="time budget for revisiting court lots for photos; the rest carries over to the next run")
     a = ap.parse_args()
+    import time as _time
+    started = _time.monotonic()
+    left = lambda: a.deadline_minutes - (_time.monotonic() - started) / 60 if a.deadline_minutes else 1e9  # noqa: E731
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s", datefmt="%H:%M:%S")
     log = logging.getLogger("knockdown")
     today = date.today().isoformat()
@@ -99,7 +104,7 @@ def main():
         import time
         t0 = time.monotonic()
         for i in range(0, len(missing), 30):
-            if a.photo_minutes and time.monotonic() - t0 > a.photo_minutes * 60:
+            if (a.photo_minutes and time.monotonic() - t0 > a.photo_minutes * 60) or left() < 30:  # keep 30 min for the rest
                 log.info("photos: time budget reached, %d court lots left for the next run", len(missing) - i)
                 break
             try:
@@ -117,7 +122,8 @@ def main():
         upcoming = [dict(r) for r in con.execute(
             "SELECT * FROM lots WHERE auction_date >= ? AND auction_date <= ?", (a.dfrom, a.dto))]
         try:
-            log.info("geo: %d lots placed", geo.run(con, upcoming, a.geo_minutes))
+            budget = max(1.0, min(a.geo_minutes or 1e9, left() - 12))  # keep 12 min for analyze/report/export
+            log.info("geo: %d lots placed", geo.run(con, upcoming, budget))
         except Exception as e:  # noqa: BLE001  (the map is a nice-to-have: never block the refresh)
             log.error("geo failed: %s", e)
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { staticBackend } from './static-backend';
+import { reloadSnapshot, staticBackend } from './static-backend';
 import { storage } from './storage';
 import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Place, Scenario, WatchEntry } from './types';
 
@@ -85,6 +85,13 @@ export const api: typeof remote = MODE === 'static' ? (staticBackend as unknown 
 
 /** Notify mounted useApi hooks to refetch (after imports or local writes). */
 export const invalidateAll = () => listeners.forEach((l) => l());
+
+/** Fetch the latest published snapshot and re-run every screen's queries (pull-to-refresh, refresh button). */
+export async function refreshData() {
+  if (MODE === 'static') reloadSnapshot();
+  invalidateAll();
+  await new Promise((r) => setTimeout(r, 600));  // let the reloads start before the spinner goes
+}
 
 /** Minimal data hook: loading/error/refetch. Re-runs when `key` changes or the API config is saved. */
 export function useApi<T>(fn: () => Promise<T>, key: string) {

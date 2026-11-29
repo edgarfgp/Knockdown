@@ -45,7 +45,7 @@ jobs:
       - name: Scrape, enrich, analyze, export
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # optional: Claude reads each appraisal
-        run: python -m knockdown daily --concurrency 4
+        run: python -m knockdown daily --concurrency 4 --deadline-minutes 105   # job timeout is 120
 
       - uses: actions/cache/save@v4
         if: always()

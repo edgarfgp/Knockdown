@@ -1,23 +1,65 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, TextProps, View, ViewStyle,
+  ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TextInputProps, TextProps, View, ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { C, F, MaxWidth, R, S } from '@/constants/theme';
+import { refreshData } from '@/lib/api';
+
+const PULL = 70;  // px to pull down at the top before releasing refreshes
 
 export function Screen({ children, scroll = true, onEndReached }: { children: ReactNode; scroll?: boolean; onEndReached?: () => void }) {
   const insets = useSafeAreaInsets();
+  const [refreshing, setRefreshing] = useState(false);
+  const [pull, setPull] = useState(0);
+  const top = useRef(0);
+  const scroller = useRef<any>(null);
+  const refresh = async () => {
+    setRefreshing(true);
+    try { await refreshData(); } finally { setRefreshing(false); setPull(0); }
+  };
+  const refreshRef = useRef(refresh);
+  useEffect(() => { refreshRef.current = refresh; });
+  // web: listen on the scroll element itself (RN-web's touch props don't see gestures that start a scroll)
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !scroll) return;
+    const el: HTMLElement | undefined = scroller.current?.getScrollableNode?.();
+    if (!el) return;
+    let start: number | null = null;
+    let dist = 0;
+    const onStart = (e: TouchEvent) => { start = el.scrollTop <= 0 ? e.touches[0].clientY : null; dist = 0; };
+    const onMove = (e: TouchEvent) => {
+      if (start == null) return;
+      dist = Math.max(0, Math.min(PULL * 1.5, e.touches[0].clientY - start));
+      setPull(dist);
+    };
+    const onEnd = () => { if (start != null && dist >= PULL) refreshRef.current(); else setPull(0); start = null; };
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: true });
+    el.addEventListener('touchend', onEnd);
+    return () => { el.removeEventListener('touchstart', onStart); el.removeEventListener('touchmove', onMove); el.removeEventListener('touchend', onEnd); };
+  }, [scroll]);
   const inner = <View style={[styles.inner, { paddingTop: insets.top + S.lg, paddingBottom: insets.bottom + 110 }]}>{children}</View>;
   if (!scroll) return <View style={styles.screen}>{inner}</View>;
+  // web has no RefreshControl, and the page itself is pinned (see _layout), so pull-to-refresh is done by hand
+  const web = Platform.OS === 'web';
   return (
     <ScrollView
       style={styles.screen}
       contentContainerStyle={{ alignItems: 'center' }}
-      onScroll={onEndReached ? ({ nativeEvent: e }) => {
-        if (e.layoutMeasurement.height + e.contentOffset.y >= e.contentSize.height - 400) onEndReached();
-      } : undefined}
-      scrollEventThrottle={200}>
+      refreshControl={web ? undefined : <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.ink} />}
+      onScroll={({ nativeEvent: e }) => {
+        top.current = e.contentOffset.y;
+        if (onEndReached && e.layoutMeasurement.height + e.contentOffset.y >= e.contentSize.height - 400) onEndReached();
+      }}
+      ref={scroller}
+      scrollEventThrottle={50}>
+      {web && (pull > 10 || refreshing) && (
+        <View style={styles.pull}>
+          {refreshing ? <ActivityIndicator color={C.ink} /> : <T variant="small">{pull >= PULL ? 'Release to refresh' : 'Pull to refresh'}</T>}
+        </View>
+      )}
       {inner}
     </ScrollView>
   );
@@ -138,6 +180,7 @@ export const textStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  pull: { height: 44, alignItems: 'center', justifyContent: 'center' },
   screen: { flex: 1, backgroundColor: C.paper },
   inner: { width: '100%', maxWidth: MaxWidth, paddingHorizontal: S.lg, gap: S.lg },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: C.rule, backgroundColor: C.card },

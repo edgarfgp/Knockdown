@@ -26,7 +26,9 @@ export function PhotoGallery({ photos, height = 300 }: { photos: string[]; heigh
           style={StyleSheet.flatten([StyleSheet.absoluteFill, Platform.OS === 'web' && ({ scrollSnapType: 'x mandatory' } as any)])}>
           {photos.map((p, k) => (
             <View key={p} style={StyleSheet.flatten([{ width: w, height }, Platform.OS === 'web' && ({ scrollSnapAlign: 'start' } as any)])}>
-              <Image source={photoUri(p)} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} priority={k === 0 ? 'high' : 'low'} />
+              {/* court photos are often small or portrait: show the whole photo, over a blurred fill of itself */}
+              <Image source={photoUri(p)} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={24} priority="low" />
+              <Image source={photoUri(p)} style={StyleSheet.absoluteFill} contentFit="contain" transition={150} priority={k === 0 ? 'high' : 'low'} />
             </View>
           ))}
         </ScrollView>
