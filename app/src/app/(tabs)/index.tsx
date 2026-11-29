@@ -31,6 +31,7 @@ export default function Board() {
   const [view, setView] = useState<'list' | 'map'>('list');
 
   const facets = useApi(() => api.facets(), 'facets');
+  const counts = useApi(() => api.counts(filters), JSON.stringify(filters));
   const scenarios = useApi(() => api.scenarios(), 'scenarios');
 
   // apply ?scenario=id from the Scenarios tab
@@ -133,7 +134,7 @@ export default function Board() {
             </FilterRow>
             <FilterRow label={t('Type')}>
               {facets.data?.types.map((t) => (
-                <Chip key={t.type_group} label={TYPE_LABEL[t.type_group] ?? t.type_group} count={t.n}
+                <Chip key={t.type_group} label={TYPE_LABEL[t.type_group] ?? t.type_group} count={counts.data?.types.get(t.type_group) ?? 0}
                   active={filters.type_group === t.type_group} onPress={() => toggle('type_group', t.type_group)} />
               ))}
             </FilterRow>
@@ -148,7 +149,7 @@ export default function Board() {
               {facets.data?.sources.map((src) => {
                 const on = filters.source === src.source && filters.institution === (src.institution ?? undefined);
                 return (
-                  <Chip key={src.source + src.institution} label={src.institution ?? src.source} count={src.n} active={on}
+                  <Chip key={src.source + src.institution} label={src.institution ?? src.source} count={counts.data?.sources.get(`${src.source}|${src.institution ?? ''}`) ?? 0} active={on}
                     onPress={() => set(on ? { source: undefined, institution: undefined } : { source: src.source, institution: src.institution ?? undefined })} />
                 );
               })}
@@ -175,7 +176,14 @@ export default function Board() {
       {view === 'map' ? <BoardMap filters={filters} />
         : lots.error ? <ErrorBox error={lots.error} onRetry={lots.refetch} />
         : lots.loading && !items.length ? <Loading />
-        : !items.length ? <Empty title={t('Nothing matches')} body={t('Loosen a filter or reset the view.')} />
+        : !items.length ? (
+          <View style={{ alignItems: 'center', gap: S.sm }}>
+            <Empty title={t('Nothing matches')} body={filters.verdict === 'BID'
+              ? t('No lot here passes the “Worth bidding” check with your numbers. Lots marked Pass are still there.')
+              : t('Loosen a filter or reset the view.')} />
+            {filters.verdict === 'BID' && <Button kind="ghost" label={t('Show Pass lots too')} onPress={() => set({ verdict: undefined })} />}
+          </View>
+        )
         : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
             {items.map((l) => <LotCard key={l.id} lot={l} width={cardW} />)}

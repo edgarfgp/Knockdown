@@ -37,6 +37,8 @@ export const ES: Record<string, string> = {
   '{n} new since the previous refresh · show only these': '{n} nuevos desde la actualización anterior · ver solo estos',
   'Showing new lots only · show all': 'Mostrando solo lotes nuevos · ver todos',
   'Search a place, code, address…': 'Busca un lugar, código, dirección…',
+  'No lot here passes the “Worth bidding” check with your numbers. Lots marked Pass are still there.': 'Ningún lote aquí pasa el filtro “Vale la pena ofertar” con tus números. Los lotes marcados Descartar siguen ahí.',
+  'Show Pass lots too': 'Mostrar también los descartados',
   // where
   'Where': 'Dónde', 'All of Ecuador': 'Todo Ecuador', 'Clear location': 'Quitar ubicación',
   'Type a province or canton, e.g. Loja': 'Escribe una provincia o cantón, p. ej. Loja',

@@ -191,6 +191,22 @@ export const staticBackend = {
     };
   },
 
+  /** Chip counts that respect the other active filters: how many lots each source / type would show. */
+  async counts(f: Filters) {
+    const { lots } = await snapshot();
+    const today = todayEc();
+    const tally = <K extends string>(skip: Partial<Filters>, key: (l: Lot) => K) => {
+      const g = { ...f, ...skip };
+      const m = new Map<K, number>();
+      lots.forEach((l) => { if (matches(l, g, today)) m.set(key(l), (m.get(key(l)) ?? 0) + 1); });
+      return m;
+    };
+    return {
+      sources: tally({ source: undefined, institution: undefined }, (l) => `${l.source}|${l.institution ?? ''}`),
+      types: tally({ type_group: undefined }, (l) => l.type_group),
+    };
+  },
+
   async facets(): Promise<Facets> {
     const { lots, meta } = await snapshot();
     const today = todayEc();

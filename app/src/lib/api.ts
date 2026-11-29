@@ -57,6 +57,10 @@ const remote = {
     req<{ total: number; items: Lot[] }>(`/lots?${toQuery(f)}`),
   lot: (id: string) => req<LotDetail>(`/lots/${encodeURIComponent(id)}`),
   facets: () => req<Facets>('/facets'),
+  counts: async (_f: Filters) => {  // the API has no filtered counts yet: fall back to totals
+    const x = await remote.facets();
+    return { sources: new Map(x.sources.map((s) => [`${s.source}|${s.institution ?? ''}`, s.n])), types: new Map(x.types.map((s) => [s.type_group, s.n])) };
+  },
   cantons: (province: string) => req<{ canton: string; n: number }[]>(`/cantons?province=${encodeURIComponent(province)}`),
   places: () => req<Place[]>('/places'),
   mapLots: async (f: Filters) => {
