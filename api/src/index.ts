@@ -25,7 +25,7 @@ const SORTS: Record<string, string> = {
 };
 
 export type Filters = {
-  q?: string; source?: string; province?: string; canton?: string; type_group?: string; verdict?: string;
+  q?: string; source?: string; institution?: string; province?: string; canton?: string; type_group?: string; verdict?: string;
   min_price?: number; max_price?: number; max_base_pct?: number; days?: number; from?: string; to?: string;
   no_flags?: boolean; instalments?: boolean; exclude_vehicles?: boolean; min_score?: number; foreign_ok?: boolean; size_known?: boolean;
 };
@@ -37,6 +37,7 @@ function where(f: Filters): { sql: string; args: unknown[] } {
   const add = (sql: string, ...v: unknown[]) => { w.push(sql); args.push(...v); };
   if (f.q) add("(l.description LIKE ? OR l.code LIKE ? OR l.canton LIKE ? OR l.parish LIKE ? OR l.address LIKE ?)", ...Array(5).fill(`%${f.q}%`));
   if (f.source) add("l.source = ?", f.source);
+  if (f.institution) add("l.institution = ?", f.institution);
   if (f.province) add("l.province = ?", f.province);
   if (f.canton) add("l.canton = ?", f.canton);
   if (f.type_group) add("l.type_group = ?", f.type_group);
@@ -62,7 +63,7 @@ function parseFilters(qs: Record<string, string>): Filters {
   const num = (k: string) => (qs[k] != null && qs[k] !== "" ? Number(qs[k]) : undefined);
   const bool = (k: string) => qs[k] === "1" || qs[k] === "true";
   return {
-    q: qs.q, source: qs.source, province: qs.province, canton: qs.canton, type_group: qs.type_group,
+    q: qs.q, source: qs.source, institution: qs.institution, province: qs.province, canton: qs.canton, type_group: qs.type_group,
     verdict: qs.verdict, min_price: num("min_price"), max_price: num("max_price"), max_base_pct: num("max_base_pct"),
     days: num("days"), from: qs.from, to: qs.to, no_flags: bool("no_flags"), instalments: bool("instalments"),
     exclude_vehicles: bool("exclude_vehicles"), min_score: num("min_score"), foreign_ok: bool("foreign_ok"), size_known: bool("size_known"),

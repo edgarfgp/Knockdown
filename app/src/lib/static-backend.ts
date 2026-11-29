@@ -97,6 +97,7 @@ function matches(l: Lot, f: Filters, today: string) {
     if (![l.description, l.code, l.province, l.canton, l.parish, l.address].some((v) => v && fold(v).includes(q))) return false;
   }
   if (f.source && l.source !== f.source) return false;
+  if (f.institution && l.institution !== f.institution) return false;  // CFN lists its own lots and Banco del Pacífico's
   if (f.province && l.province !== f.province) return false;
   if (f.canton && l.canton !== f.canton) return false;
   if (f.type_group && l.type_group !== f.type_group) return false;

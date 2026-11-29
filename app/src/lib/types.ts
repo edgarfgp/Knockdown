@@ -19,7 +19,7 @@ export type Lot = {
 };
 
 export type Filters = {
-  q?: string; source?: string; province?: string; canton?: string; type_group?: string; verdict?: string;
+  q?: string; source?: string; institution?: string; province?: string; canton?: string; type_group?: string; verdict?: string;
   min_price?: number; max_price?: number; max_base_pct?: number; days?: number; no_flags?: boolean;
   instalments?: boolean; exclude_vehicles?: boolean; min_score?: number; foreign_ok?: boolean; size_known?: boolean;
 };

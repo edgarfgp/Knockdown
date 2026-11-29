@@ -89,12 +89,15 @@ export default function Board() {
           <T variant="display">{total.toLocaleString('en-US')} <T variant="display" style={{ color: C.inkFaint }}>lots</T></T>
           <T variant="small">{totals.toLocaleString('en-US')} upcoming auctions across {facets.data?.sources.length ?? 0} sources. Filtered by your current view.</T>
         </View>
-        <Row wrap gap={6} style={{ alignSelf: 'flex-end' }}>
-          {facets.data?.sources.map((s) => (
-            <Chip key={s.source + s.institution} label={s.institution ?? s.source} count={s.n}
-              active={filters.source === s.source} onPress={() => toggle('source', s.source)} />
-          ))}
-        </Row>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ alignSelf: 'flex-end', maxWidth: '100%' }} contentContainerStyle={{ gap: 6 }}>
+          {facets.data?.sources.map((s) => {
+            const on = filters.source === s.source && filters.institution === (s.institution ?? undefined);
+            return (
+              <Chip key={s.source + s.institution} label={s.institution ?? s.source} count={s.n} active={on}
+                onPress={() => set(on ? { source: undefined, institution: undefined } : { source: s.source, institution: s.institution ?? undefined })} />
+            );
+          })}
+        </ScrollView>
       </View>
 
       {/* scenario strip */}
