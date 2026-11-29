@@ -20,7 +20,7 @@ const PAGE = 36;
 export default function Board() {
   const params = useLocalSearchParams<{ scenario?: string }>();
   const { width } = useWindowDimensions();
-  const [filters, setFilters] = useState<Filters>({ verdict: 'BID' });
+  const [filters, setFilters] = useState<Filters>({});
   const [sort, setSort] = useState('score');
   const [q, setQ] = useState('');
   const [items, setItems] = useState<Lot[]>([]);
