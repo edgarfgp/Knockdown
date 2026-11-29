@@ -16,7 +16,7 @@ permissions:
 jobs:
   scrape:
     if: github.event_name != 'push'
-    concurrency: { group: scrape, cancel-in-progress: false }   # one refresh at a time; code pushes don't wait for it
+    concurrency: { group: knockdown-scrape, cancel-in-progress: false }   # one refresh at a time; code pushes don't wait for it
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -100,7 +100,7 @@ jobs:
 
   deploy:
     needs: build
-    concurrency: { group: pages-deploy, cancel-in-progress: false }   # builds check out main, so the last deploy is always newest
+    concurrency: { group: knockdown-deploy, cancel-in-progress: false }   # builds check out main, so the last deploy is always newest
     if: ${{ always() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
