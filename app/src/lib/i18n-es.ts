@@ -227,4 +227,16 @@ export const ES: Record<string, string> = {
     'El {date}: usa “Realizar postura” para generar el número de referencia y paga el {pct} en una ventanilla del Banco del Pacífico el mismo día. La oferta solo cuenta una vez pagado el depósito.',
   'Bid qualification hearing': 'Audiencia de calificación de posturas', 'Check the result on the portal (Visualizar posturas).': 'Revisa el resultado en el portal (Visualizar posturas).',
   'Pay the balance in the term set and register the deed.': 'Paga el saldo en el plazo fijado e inscribe la escritura.',
+  'Competition': 'Competencia', 'Ecuador': 'Ecuador',
+  'Bids are sealed until the hearing, so nobody can see how many people are interested in a lot beforehand.':
+    'Las ofertas son secretas hasta la audiencia, así que nadie puede ver de antemano cuántos interesados tiene un lote.',
+  'Already failed a round': 'Ya fallaron una ronda', 'Came back unsold': 'Volvieron sin vender',
+  '{n} of {m} {kind} listed in {where}': '{n} de {m} lotes de {kind} publicados en {where}',
+  '{n} past hearings in {where}': '{n} audiencias pasadas en {where}',
+  'Tracking since {d}: {n} of {m} results so far': 'Seguimiento desde el {d}: {n} de {m} resultados por ahora',
+  'The case file lists every bid from earlier rounds (look for the "calificación de posturas" filing). The court search asks you to tick a captcha.':
+    'El expediente recoge cada oferta de rondas anteriores (busca la providencia de "calificación de posturas"). La consulta judicial pide marcar un captcha.',
+  'Open the case file ↗': 'Abrir el expediente ↗',
+  'Case number {c} copied: paste it into "Número de causa".': 'Número de causa {c} copiado: pégalo en "Número de causa".',
+  'Case number: {c}': 'Número de causa: {c}',
 };

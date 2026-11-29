@@ -1,4 +1,5 @@
 import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
+import * as Clipboard from 'expo-clipboard';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -12,8 +13,8 @@ import { api, useApi } from '@/lib/api';
 import { calcBid, rentalView } from '@/lib/bid';
 import { stepTexts } from '@/lib/checklists';
 import { readInvestor } from '@/lib/investor';
-import { BORDER_LABEL, compactUsd, daysUntil, FLAG_LABEL, inDays, POSITIVE_LABEL, roundLabel, serverText, shortDate, sourceLabel, title, typeLabel, usd, vehicleFacts, vehicleName } from '@/lib/format';
-import type { Lot } from '@/lib/types';
+import { BORDER_LABEL, CASE_SEARCH_URL, caseNumberDashed, compactUsd, daysUntil, FLAG_LABEL, inDays, POSITIVE_LABEL, roundLabel, serverText, shortDate, sourceLabel, title, TYPE_LABEL, typeLabel, usd, vehicleFacts, vehicleName } from '@/lib/format';
+import type { Lot, Market } from '@/lib/types';
 import { t } from '@/lib/i18n';
 
 export default function LotScreen() {
@@ -30,7 +31,7 @@ export default function LotScreen() {
   );
   if (error) return <Screen><ErrorBox error={error} onRetry={refetch} /></Screen>;
   if (loading || !data) return <Screen><Loading /></Screen>;
-  const { lot, comparables, area_stats, application } = data;
+  const { lot, comparables, area_stats, application, market } = data;
   const flags = lot.flags ? lot.flags.split(', ').filter(Boolean) : [];
   const positives = lot.positives ? lot.positives.split(', ').filter(Boolean) : [];
 
@@ -75,6 +76,7 @@ export default function LotScreen() {
       {comparables.length ? comparables.map((c) => <CompRow key={c.id} lot={c} />) : <T variant="small">{t('None nearby.')}</T>}
     </Card>
   );
+  const competition = <Competition lot={lot} market={market ?? null} />;
   const appraisal = <Appraisal lot={lot} />;
 
   return (
@@ -112,13 +114,13 @@ export default function LotScreen() {
             {photos}{numbers}<Timeline lot={lot} /><Calculator lot={lot} />{appraisal}
           </View>
           <View style={{ flex: 1, gap: S.lg }}>
-            {plan}{border}<LotMiniMap lot={lot} />{why}{area}
+            {plan}{border}<LotMiniMap lot={lot} />{why}{competition}{area}
           </View>
         </View>
       ) : (
         // phone: what decides the bid first, the long court text last
         <View style={{ gap: S.lg }}>
-          {photos}{numbers}{why}{plan}{border}<Timeline lot={lot} /><LotMiniMap lot={lot} /><Calculator lot={lot} />{area}{appraisal}
+          {photos}{numbers}{why}{competition}{plan}{border}<Timeline lot={lot} /><LotMiniMap lot={lot} /><Calculator lot={lot} />{area}{appraisal}
         </View>
       )}
     </Screen>
@@ -136,6 +138,45 @@ function BorderCard({ zone, canton }: { zone: string; canton: string | null }) {
           : t('Foreigners can only buy urban property there, with prior authorization from the security ministry after a Ministry of Defence report.')}
       </T>
       <T variant="small">{t('This is a canton-level flag. The Registro de la Propiedad confirms whether this parcel is inside the strip.')}</T>
+    </Card>
+  );
+}
+
+/** How contested lots like this are: from our own refresh history, plus the court file for this case. */
+function Competition({ lot, market }: { lot: Lot; market: Market | null }) {
+  const [copied, setCopied] = useState(false);
+  const dashed = lot.source === 'judicial' ? caseNumberDashed(lot.case_number) : null;
+  if (!market && !dashed) return null;
+  const kind = (TYPE_LABEL[lot.type_group ?? 'other'] ?? '').toLowerCase();
+  const where = market?.scope === 'province' ? title(lot.province) : t('Ecuador');
+  const openCase = async () => {
+    try { await Clipboard.setStringAsync(dashed!); setCopied(true); } catch { /* still open the search */ }
+    WebBrowser.openBrowserAsync(CASE_SEARCH_URL);
+  };
+  return (
+    <Card style={{ gap: S.md }}>
+      <Eyebrow>{t('Competition')}</Eyebrow>
+      <T variant="small">{t('Bids are sealed until the hearing, so nobody can see how many people are interested in a lot beforehand.')}</T>
+      {market && market.listed > 0 && (
+        <Row wrap gap={S.lg}>
+          <Figure label={t('Already failed a round')} value={`${Math.round((100 * market.repeat) / market.listed)}%`}
+            sub={t('{n} of {m} {kind} listed in {where}', { n: market.repeat, m: market.listed, kind, where })} />
+          {market.ready
+            ? <Figure label={t('Came back unsold')} value={`${Math.round((100 * market.unsold) / market.outcomes)}%`}
+                sub={t('{n} past hearings in {where}', { n: market.outcomes, where: market.outcome_scope === 'province' ? title(lot.province) : t('Ecuador') })} />
+            : <Figure label={t('Came back unsold')} value="—"
+                sub={t('Tracking since {d}: {n} of {m} results so far', { d: shortDate(market.since), n: market.outcomes, m: market.min })} />}
+        </Row>
+      )}
+      {dashed && (
+        <>
+          <T variant="small">{t('The case file lists every bid from earlier rounds (look for the "calificación de posturas" filing). The court search asks you to tick a captcha.')}</T>
+          <View style={{ alignSelf: 'flex-start' }}>
+            <Button kind="ghost" label={t('Open the case file ↗')} onPress={openCase} />
+          </View>
+          <T variant="small">{copied ? t('Case number {c} copied: paste it into "Número de causa".', { c: dashed }) : t('Case number: {c}', { c: dashed })}</T>
+        </>
+      )}
     </Card>
   );
 }

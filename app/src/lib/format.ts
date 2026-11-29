@@ -117,8 +117,19 @@ export function serverText(s: string) {
     .replace(/^base (\d+)% of appraisal$/, 'base al $1% del avalúo')
     .replace(/^\$([\d,]+)\/m2 vs peer median \$([\d,]+)\/m2$/, '$$$1/m² frente a una mediana de $$$2/m² en lotes similares')
     .replace(/^same property listed (\d+)x \(went unsold\)$/, 'mismo bien publicado $1 veces (quedó sin vender)')
+    .replace(/^(\d+)% of similar lots came back for another round \((\d+) tracked\)$/, 'el $1% de lotes similares volvió a otra ronda ($2 seguidos)')
+    .replace(/^similar lots usually sell: (\d+)% came back \((\d+) tracked\)$/, 'los lotes similares suelen venderse: solo el $1% volvió ($2 seguidos)')
     .replace(/(\d{4}) model \((\d+) yrs\)/, 'modelo $1 ($2 años)')
     .replace('low mileage', 'poco kilometraje').replace('high mileage', 'alto kilometraje')
     .replace(/^appraisal x 1(\.0)?$/, 'avalúo').replace(/^appraisal x ([\d.]+)$/, 'avalúo × $1')
     .replace(/^50% appraisal \+ 50% comparables/, '50% avalúo + 50% comparables');
 }
+
+/** Court case number as the case search expects it: 01333-2021-02111. */
+export const caseNumberDashed = (n: string | null | undefined) => {
+  const d = (n ?? '').replace(/\D/g, '');
+  if (d.length < 13 || d.length > 14) return null;
+  const p = d.padStart(14, '0');
+  return `${p.slice(0, 5)}-${p.slice(5, 9)}-${p.slice(9)}`;
+};
+export const CASE_SEARCH_URL = 'https://procesosjudiciales.funcionjudicial.gob.ec/busqueda-filtros';

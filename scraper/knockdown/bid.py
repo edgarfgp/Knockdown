@@ -92,8 +92,11 @@ def calc(lot: dict, cfg: dict) -> dict:
     premium = next((v for k, v in cfg["premium_by_round"].items() if k in rnd), 0.02)
     if (lot.get("score") or 0) >= cfg["hot_score"]:
         premium += cfg["hot_premium_add"]
-    if "unsold" in (lot.get("why") or ""):
-        premium *= cfg["unsold_before_premium_cut"]
+    mkt = lot.get("market_unsold_pct")
+    if (lot.get("times_listed") or 1) > 1 or (mkt is not None and mkt >= 60):
+        premium *= cfg["unsold_before_premium_cut"]  # little competition expected
+    elif mkt is not None and mkt <= 20:
+        premium += cfg["hot_premium_add"]  # similar lots usually sell: expect rival bids
     target = _round_up_odd(legal_min * (1 + premium))
 
     if max_bid < legal_min:

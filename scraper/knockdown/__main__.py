@@ -16,7 +16,7 @@ import re
 import logging
 from datetime import date, timedelta
 
-from . import geo, vehicles, bid, border, db, enrich, photos, report, score, scrape
+from . import geo, history, vehicles, bid, border, db, enrich, photos, report, score, scrape
 from .sources import biess, cfn
 from .sources.common import norm_province
 
@@ -129,7 +129,8 @@ def main():
 
     lots = None
     if {"analyze", "report", "export"} & set(stages):
-        lots = score.score_all(db.all_lots(con), db.prior_rounds(con))  # peers use every lot ever seen
+        market = history.stats(con)
+        lots = score.score_all(db.all_lots(con), db.prior_rounds(con), market)  # peers use every lot ever seen
         lots = [l for l in lots if l["auction_date"] and a.dfrom <= l["auction_date"] <= a.dto]
         bid.apply(lots)
         for l in lots:
@@ -150,6 +151,8 @@ def main():
         n = export_d1(con, {l["id"] for l in lots}, "d1.sql")
         log.info("export: %d lots -> d1.sql", n)
         n = export_json(con, {l["id"] for l in lots}, a.json_dir)
+        with open(f"{a.json_dir}/history.json", "w", encoding="utf-8") as fh:  # sell-through record for the app
+            json.dump(market, fh, ensure_ascii=False, separators=(",", ":"))
         log.info("export: %d lots -> %s/lots.json", n, a.json_dir)
 
 

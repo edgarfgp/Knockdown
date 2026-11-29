@@ -57,4 +57,14 @@ export type LotDetail = {
   lot: Lot; comparables: Lot[];
   area_stats: { n: number; avg_ppm2: number | null; min_ppm2: number | null; max_ppm2: number | null; avg_base_pct: number | null } | null;
   application: Application | null;
+  market?: Market | null;
+};
+
+/** Sell-through record from our own daily refreshes (history.json). */
+export type Market = {
+  scope: 'province' | 'national';
+  listed: number; repeat: number;      // open lots now, and how many already failed a round
+  outcome_scope: 'province' | 'national';
+  unsold: number; outcomes: number;    // past hearings resolved: came back unsold / all resolved
+  since: string | null; ready: boolean; min: number;
 };

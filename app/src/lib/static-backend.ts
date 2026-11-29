@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 
 import { buildChecklist } from './checklists';
 import { readInvestor, rescore, writeInvestor } from './investor';
-import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Place, Scenario, WatchEntry } from './types';
+import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Market, Place, Scenario, WatchEntry } from './types';
 
 export const DATA_URL = Platform.OS === 'web'
   ? `${process.env.EXPO_BASE_URL ?? ''}/data`
@@ -60,20 +60,23 @@ const fold = (s: string | null | undefined) => (s ?? '').normalize('NFD').replac
 
 // ---------- data snapshot
 type Meta = { updated_at: string; previous_updated_at?: string | null; lots: number };
-let cache: Promise<{ lots: Lot[]; meta: Meta | null; inv?: import('./investor').Investor }> | null = null;
+type HistoryGroup = { type_group: string; province: string | null; listed: number; repeat: number; unsold: number; not_back: number; outcomes: number };
+type History = { since: string | null; min_outcomes: number; groups: HistoryGroup[] };
+let cache: Promise<{ lots: Lot[]; meta: Meta | null; history: History | null; inv?: import('./investor').Investor }> | null = null;
 function snapshot() {
   if (!cache) {
     cache = (async () => {
-      const [lots, meta] = await Promise.all([
+      const [lots, meta, history] = await Promise.all([
         fetch(`${DATA_URL}/lots.json`).then((r) => { if (!r.ok) throw new Error(`Data not available (${r.status})`); return r.json(); }),
         fetch(`${DATA_URL}/meta.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch(`${DATA_URL}/history.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
       const inv = await readInvestor();
       maxPrice = inv.max_price;
       // "new" = first seen in the latest refresh (or, before meta kept the previous time, in the 20 h before it)
       const since = meta?.previous_updated_at ?? (meta ? new Date(Date.parse(meta.updated_at) - 20 * 3600e3).toISOString() : null);
       const isNew = (l: Lot) => !!since && !!l.first_seen && Date.parse(l.first_seen) > Date.parse(since);
-      return { lots: (lots as Lot[]).map((l) => ({ ...rescore(l, inv), is_new: isNew(l) })), meta, inv };
+      return { lots: (lots as Lot[]).map((l) => ({ ...rescore(l, inv), is_new: isNew(l) })), meta, history, inv };
     })().catch((e) => { cache = null; throw e; });
   }
   return cache;
@@ -90,6 +93,20 @@ export async function hiddenByBudget() {
 const todayEc = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
 const plusDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const open = (l: Lot, today: string) => l.auction_date >= today && (!l.doc_deadline || l.doc_deadline >= today);
+
+/** Sell-through for lots like this one: same type in the province, else nationwide. */
+function marketFor(h: History | null, lot: Lot): Market | null {
+  if (!h) return null;
+  const find = (prov: string | null) => h.groups.find((g) => g.type_group === lot.type_group && g.province === prov);
+  const local = find(lot.province ?? null);
+  const all = find(null);
+  const g = local && local.listed >= 5 ? local : all;
+  if (!g) return null;
+  const o = local && local.outcomes >= h.min_outcomes ? local : all ?? g;  // results: local once there are enough
+  return { scope: g === local ? 'province' : 'national', listed: g.listed, repeat: g.repeat,
+    outcome_scope: o === local ? 'province' : 'national', unsold: o.unsold, outcomes: o.outcomes,
+    since: h.since, ready: o.outcomes >= h.min_outcomes, min: h.min_outcomes };
+}
 
 let maxPrice: number | null = null;  // from your investor settings, set when the snapshot loads
 
@@ -164,7 +181,7 @@ export const staticBackend = {
   },
 
   async lot(id: string): Promise<LotDetail> {
-    const { lots } = await snapshot();
+    const { lots, history } = await snapshot();
     const lot = lots.find((l) => l.id === id);
     if (!lot) throw new Error('Lot not found (it may have been auctioned already)');
     const today = todayEc();
@@ -188,6 +205,7 @@ export const staticBackend = {
         avg_base_pct: area.length ? area.reduce((s, l) => s + (l.base_pct ?? 100), 0) / area.length : null,
       },
       application,
+      market: marketFor(history, lot),
     };
   },
 

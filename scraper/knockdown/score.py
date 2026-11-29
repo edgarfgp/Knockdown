@@ -1,7 +1,7 @@
 """Deal scoring. Comparables come from the auction dataset itself (appraisals), not market listings."""
 from statistics import median
 
-from . import vehicles
+from . import history, vehicles
 
 BUILT_TYPES = {"casa", "departamento", "edificio", "local comercial", "local", "oficina", "bodega", "galpón"}
 TYPE_PTS = [("derechos", 3), ("casa", 15), ("departamento", 15), ("edificio", 14), ("local", 14), ("oficina", 13),
@@ -60,7 +60,7 @@ def _peer_median(table, g, l, min_n=4):
     return None
 
 
-def score_all(lots: list[dict], reauctions: dict | None = None) -> list[dict]:
+def score_all(lots: list[dict], reauctions: dict | None = None, market: dict | None = None) -> list[dict]:
     reauctions = reauctions or {}
     peers: dict[tuple, list[float]] = {}
     appr_peers: dict[tuple, list[float]] = {}  # appraisal $/m2, used for market-value estimates
@@ -110,6 +110,14 @@ def score_all(lots: list[dict], reauctions: dict | None = None) -> list[dict]:
         if n_rounds > 1:
             why.append(f"same property listed {n_rounds}x (went unsold)")
             bonus += 3
+        rate, n = history.unsold_rate(market or {}, l)  # our own sell-through record, once there's enough of it
+        l["market_unsold_pct"] = round(rate * 100) if rate is not None else None
+        if rate is not None and rate >= 0.6:
+            why.append(f"{rate:.0%} of similar lots came back for another round ({n} tracked)")
+            bonus += 3
+        elif rate is not None and rate <= 0.2:
+            why.append(f"similar lots usually sell: {rate:.0%} came back ({n} tracked)")
+            pen += 3
 
         am = _peer_median(appr_peers, g, l) if p else None
         l["peer_value"] = round(am * area(l)[0], 2) if am else None
