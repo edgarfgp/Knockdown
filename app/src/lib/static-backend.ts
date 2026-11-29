@@ -210,7 +210,7 @@ export const staticBackend = {
   async facets(): Promise<Facets> {
     const { lots, meta } = await snapshot();
     const today = todayEc();
-    const live = lots.filter((l) => l.auction_date >= today && (maxPrice == null || (l.base_value ?? 0) <= maxPrice));
+    const live = lots.filter((l) => open(l, today) && (maxPrice == null || (l.base_value ?? 0) <= maxPrice));  // same set the board can show
     const group = (key: (l: Lot) => string) => {
       const m = new Map<string, { l: Lot; n: number }>();
       live.forEach((l) => { const k = key(l); const e = m.get(k); if (e) e.n++; else m.set(k, { l, n: 1 }); });
