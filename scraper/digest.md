@@ -1,21 +1,21 @@
-# Knockdown: daily digest 2026-11-30
+# Knockdown: daily digest 2026-12-02
 
-1573 upcoming lots tracked, 62 new today, 372 worth bidding on.
+1524 upcoming lots tracked, 51 new today, 355 worth bidding on.
 
-## Best deals, next auctions (to 2026-12-21)
+## Best deals, next auctions (to 2026-12-23)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
 | Función Judicial EC-RJ-158540 | 2026-12-08 | Imbabura/San Miguel De Urcuqui | Casa | $63,737 | $65,977 | $81,714 | $6,598 | 91.5 |  |
 | Función Judicial EC-RJ-157883 | 2026-12-08 | Imbabura/Otavalo | Casa | $44,484 | $46,057 | $57,030 | $4,606 | 89.5 |  |
 | Función Judicial EC-RJ-158436 | 2026-12-14 | Imbabura/Pimampiro | Casa | $14,809 | $15,337 | $18,986 | $1,534 | 89.5 |  |
+| Función Judicial EC-RJ-158861 | 2026-12-22 | Tungurahua/Ambato | Casa | $16,101 | $16,677 | $20,643 | $1,668 | 89.5 |  |
 | Función Judicial EC-RJ-159084 | 2026-12-14 | Esmeraldas/Esmeraldas | Casa | $17,579 | $18,207 | $22,537 | $1,821 | 88.5 | steep_or_risky_terrain |
+| Función Judicial EC-RJ-159107 | 2026-12-23 | Manabí/Manta | Casa | $38,655 | $40,017 | $49,558 | $4,002 | 87.5 |  |
 | Función Judicial EC-RJ-159243 | 2026-12-17 | Pichincha/Cayambe | Casa | $35,517 | $36,777 | $45,535 | $3,678 | 87.5 |  |
 | Función Judicial EC-RJ-158197 | 2026-12-04 | Zamora Chinchipe/Zamora | Casa | $20,318 | $21,037 | $26,049 | $2,104 | 87.5 |  |
 | Función Judicial EC-RJ-159345 | 2026-12-21 | Sucumbíos/Lago Agrio | Casa | $12,708 | $13,167 | $16,293 | $1,317 | 87.5 |  |
 | BIESS BIESS-UIO-2026-0210 | 2026-12-15 | Pichincha/Quito | Departamento | $25,107 | $25,997 | $45,476 | $2,600 | 87.5 |  |
-| BIESS BIESS-GYE-2026-0041 | 2026-12-08 | Guayas/Guayaquil | Departamento | $20,666 | $21,707 | $26,495 | $2,171 | 87.5 |  |
-| Función Judicial EC-RJ-158703 | 2026-12-08 | Bolívar/Guaranda | Terreno | $7,594 | $7,867 | $9,736 | $787 | 86.5 |  |
 
 ## Best deals, all upcoming
 
@@ -36,21 +36,22 @@
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
-| Función Judicial EC-RJ-159633 | 2027-01-22 | Zamora Chinchipe/Zamora | Departamento | $17,577 | $17,857 | $19,718 | $1,786 | 74.5 | fractional_rights |
-| Función Judicial EC-RJ-159620 | 2027-01-29 | Guayas/Guayaquil | Departamento | $94,610 | $96,037 | $97,036 | $9,604 | 59.5 |  |
-| Función Judicial EC-RJ-159654 | 2027-01-22 | Loja/Loja | Casa | $68,555 | $69,597 | $70,313 | $6,960 | 59.5 |  |
-| Función Judicial EC-RJ-159628 | 2026-12-29 | Los Ríos/Ventanas | Terreno | $3,450 | - | $3,317 | - | 59.5 |  |
-| Función Judicial EC-RJ-159606 | 2027-01-29 | Los Ríos/Quevedo | Casa | $62,018 | $62,957 | $63,609 | $6,296 | 59.5 |  |
-| Función Judicial EC-RJ-159642 | 2027-01-20 | Morona Santiago/Morona | Terreno | $21,299 | - | $20,480 | - | 59.5 |  |
-| Función Judicial EC-RJ-159646 | 2027-02-15 | Carchi/Tulcan | Casa | $31,500 | $31,987 | $32,308 | $3,199 | 57.5 |  |
-| BIESS BIESS-GYE-2026-0069 | 2027-01-21 | Guayas/Daule | Casa | $37,160 | $37,727 | $57,169 | $3,773 | 57.5 |  |
-| Función Judicial EC-RJ-159634 | 2027-02-01 | Azuay/Cuenca | Casa | $296,676 | $301,137 | $304,283 | $30,114 | 56.5 | steep_or_risky_terrain |
-| Función Judicial EC-RJ-159602 | 2027-01-08 | Pichincha/Quito | Edificio | $675,000 | $685,137 | $692,308 | $68,514 | 56.5 |  |
+| Función Judicial EC-RJ-159676 | 2027-01-20 | Azuay/Cuenca | Casa | $3,008 | $3,127 | $3,857 | $313 | 89.5 |  |
+| Función Judicial EC-RJ-159679 | 2027-02-02 | Cotopaxi/Salcedo | Casa | $14,927 | - | $14,353 | - | 64.5 |  |
+| Función Judicial EC-RJ-159670 | 2027-02-18 | Guayas/Guayaquil | Terrestre Liviano | $5,016 | $5,027 | $5,048 | $503 | 63.5 |  |
+| Función Judicial EC-RJ-159682 | 2027-03-01 | Esmeraldas/Quininde | Casa | $135,983 | $138,037 | $139,470 | $13,804 | 59.5 |  |
+| Función Judicial EC-RJ-159671 | 2027-02-23 | Guayas/Guayaquil | Terrestre Liviano | $5,834 | - | $4,957 | - | 58.5 | poor_condition |
+| Función Judicial EC-RJ-159680 | 2027-01-15 | Imbabura/Antonio Ante | Terreno | $20,131 | - | $19,357 | - | 57.9 |  |
+| Función Judicial EC-RJ-159699 | 2027-01-26 | Carchi/Tulcan | Casa | $32,569 | $33,067 | $33,404 | $3,307 | 57.5 |  |
+| Función Judicial EC-RJ-159667 | 2027-01-15 | Guayas/Guayaquil | Terrestre Liviano | $4,456 | - | $4,310 | - | 57.5 |  |
+| Función Judicial EC-RJ-159687 | 2027-01-25 | Guayas/Guayaquil | Casa | $66,150 | $67,157 | $67,846 | $6,716 | 57.5 |  |
+| Función Judicial EC-RJ-159660 | 2027-01-22 | Manabí/Manta | Departamento | $94,727 | $96,157 | $97,156 | $9,616 | 57.5 |  |
 
 ## Cheapest properties
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
+| Función Judicial EC-RJ-159678 | 2027-01-28 | Guayas/Guayaquil | Casa | $76 | - | $59 | - | 34.5 |  |
 | Función Judicial EC-RJ-159060 | 2026-12-18 | Carchi/Tulcan | Terreno | $252 | - | $194 | - | 29.5 |  |
 | Función Judicial EC-RJ-158481 | 2026-12-09 | Cotopaxi/Salcedo | Terreno | $535 | - | $411 | - | 26.5 | steep_or_risky_terrain |
 | CFN CFN-B.P.-GRCO-2022-0041-02-PAL/D128-1S | 2026-12-11 | Guayas/Guayaquil | Inmueble | $1,005 | - | $773 | - | 22.5 |  |
@@ -60,6 +61,5 @@
 | CFN CFN-B.P.-GRCO-2022-0041-02-PAL/D132-1S | 2026-12-11 | Guayas/Guayaquil | Inmueble | $1,005 | - | $773 | - | 22.5 |  |
 | CFN CFN-B.P.-GRCO-2022-0041-02-PAL/D133-1S | 2026-12-11 | Guayas/Guayaquil | Inmueble | $1,005 | - | $773 | - | 22.5 |  |
 | CFN CFN-B.P.-GRCO-2022-0041-02-PAL/D134-1S | 2026-12-11 | Guayas/Guayaquil | Inmueble | $1,005 | - | $773 | - | 22.5 |  |
-| CFN CFN-B.P.-GRCO-2022-0041-02-PAL/D135-1S | 2026-12-11 | Guayas/Guayaquil | Inmueble | $1,005 | - | $773 | - | 22.5 |  |
 
 Bids need a 10% deposit (15% for instalment bids), paid before the auction day. 1st and 2nd auctions accept nothing below 100% of the appraisal. Lots flagged fractional_rights, invasion or legal_issues need a lawyer's review.
