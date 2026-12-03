@@ -1,8 +1,8 @@
-# Knockdown: daily digest 2026-12-02
+# Knockdown: daily digest 2026-12-03
 
-1524 upcoming lots tracked, 51 new today, 355 worth bidding on.
+1542 upcoming lots tracked, 90 new today, 364 worth bidding on.
 
-## Best deals, next auctions (to 2026-12-23)
+## Best deals, next auctions (to 2026-12-24)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
@@ -37,15 +37,15 @@
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
 | Función Judicial EC-RJ-159676 | 2027-01-20 | Azuay/Cuenca | Casa | $3,008 | $3,127 | $3,857 | $313 | 89.5 |  |
+| Función Judicial EC-RJ-159725 | 2027-01-29 | Morona Santiago/Morona | Terreno | $6,277 | $6,507 | $8,048 | $651 | 88.5 |  |
+| Función Judicial EC-RJ-159707 | 2027-01-11 | Los Ríos/Babahoyo | Terreno | $111,517 | $113,197 | $114,376 | $11,320 | 74.5 |  |
 | Función Judicial EC-RJ-159679 | 2027-02-02 | Cotopaxi/Salcedo | Casa | $14,927 | - | $14,353 | - | 64.5 |  |
 | Función Judicial EC-RJ-159670 | 2027-02-18 | Guayas/Guayaquil | Terrestre Liviano | $5,016 | $5,027 | $5,048 | $503 | 63.5 |  |
+| Función Judicial EC-RJ-159704 | 2027-03-26 | Pastaza/Pastaza | Terreno | $44,528 | - | $38,535 | - | 63.2 | steep_or_risky_terrain, poor_condition |
+| Función Judicial EC-RJ-159724 | 2027-02-12 | Pichincha/Quito | Casa | $242,308 | $244,137 | $248,521 | $24,414 | 62.5 |  |
 | Función Judicial EC-RJ-159682 | 2027-03-01 | Esmeraldas/Quininde | Casa | $135,983 | $138,037 | $139,470 | $13,804 | 59.5 |  |
-| Función Judicial EC-RJ-159671 | 2027-02-23 | Guayas/Guayaquil | Terrestre Liviano | $5,834 | - | $4,957 | - | 58.5 | poor_condition |
-| Función Judicial EC-RJ-159680 | 2027-01-15 | Imbabura/Antonio Ante | Terreno | $20,131 | - | $19,357 | - | 57.9 |  |
-| Función Judicial EC-RJ-159699 | 2027-01-26 | Carchi/Tulcan | Casa | $32,569 | $33,067 | $33,404 | $3,307 | 57.5 |  |
-| Función Judicial EC-RJ-159667 | 2027-01-15 | Guayas/Guayaquil | Terrestre Liviano | $4,456 | - | $4,310 | - | 57.5 |  |
-| Función Judicial EC-RJ-159687 | 2027-01-25 | Guayas/Guayaquil | Casa | $66,150 | $67,157 | $67,846 | $6,716 | 57.5 |  |
-| Función Judicial EC-RJ-159660 | 2027-01-22 | Manabí/Manta | Departamento | $94,727 | $96,157 | $97,156 | $9,616 | 57.5 |  |
+| Función Judicial EC-RJ-159729 | 2027-03-05 | Guayas/Guayaquil | Casa | $123,373 | $125,237 | $126,537 | $12,524 | 59.5 |  |
+| Función Judicial EC-RJ-159703 | 2027-02-26 | Pastaza/Pastaza | Terreno | $32,719 | - | $31,461 | - | 59.5 |  |
 
 ## Cheapest properties
 
