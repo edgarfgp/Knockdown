@@ -40,3 +40,24 @@ export function rentalView(totalCost: number, monthlyRent: number, vacancyPct = 
   const annual = monthlyRent * 12 * (1 - vacancyPct / 100) * (1 - opexPct / 100);
   return { netYieldPct: (100 * annual) / totalCost, paybackYears: annual > 0 ? totalCost / annual : null };
 }
+
+/** Why a lot is PASS or THIN, from the same numbers the verdict used. */
+export type VerdictWhy = {
+  value: number; marginPct: number; marginAmt: number; repairs: number; possession: number;
+  closingPct: number; closingAmt: number; maxBid: number; min: number;
+  gap: number;              // PASS: how far the minimum is above your max; THIN: room between them
+  leftPct: number;          // margin you'd actually get buying at the minimum
+  target: number;           // where expected competition takes the price
+};
+
+export function explainVerdict(i: Omit<BidInputs, 'payment'>): VerdictWhy {
+  const maxBid = (i.marketValue * (1 - i.marginPct / 100) - i.repairs - i.possession) / (1 + i.closingPct / 100);
+  const allIn = i.legalMin * (1 + i.closingPct / 100) + i.repairs + i.possession;
+  return {
+    value: i.marketValue, marginPct: i.marginPct, marginAmt: (i.marketValue * i.marginPct) / 100,
+    repairs: i.repairs, possession: i.possession, closingPct: i.closingPct, closingAmt: (maxBid * i.closingPct) / 100,
+    maxBid, min: i.legalMin, gap: Math.abs(i.legalMin - maxBid),
+    leftPct: i.marketValue ? (100 * (i.marketValue - allIn)) / i.marketValue : 0,
+    target: roundUpOdd(i.legalMin * (1 + i.premiumPct / 100)),
+  };
+}

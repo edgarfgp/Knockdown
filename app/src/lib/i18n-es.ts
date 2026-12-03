@@ -239,4 +239,15 @@ export const ES: Record<string, string> = {
   'Open the case file ↗': 'Abrir el expediente ↗',
   'Case number {c} copied: paste it into "Número de causa".': 'Número de causa {c} copiado: pégalo en "Número de causa".',
   'Case number: {c}': 'Número de causa: {c}',
+  'Your max': 'Tu máximo', 'Why pass': 'Por qué descartar', 'Why thin': 'Por qué margen justo',
+  'Your {p}% margin': 'Tu margen del {p}%', 'Closing costs {p}%': 'Gastos de cierre {p}%', 'Most you should pay': 'Lo máximo que deberías pagar',
+  'The minimum bid is {g} above the most you should pay, so any winning bid loses your margin.':
+    'La oferta mínima está {g} por encima de lo máximo que deberías pagar, así que cualquier oferta ganadora se come tu margen.',
+  'You can bid, but there is only {g} between the minimum and the most you should pay. Expected competition would take the price to about {x}, past your limit, so offer close to the minimum.':
+    'Puedes ofertar, pero solo hay {g} entre la mínima y lo máximo que deberías pagar. La competencia esperada llevaría el precio a unos {x}, por encima de tu límite, así que oferta cerca de la mínima.',
+  'Buying at the minimum leaves about {p}% margin; you want {m}%.': 'Comprar a la mínima deja un margen de alrededor del {p}%; tú buscas un {m}%.',
+  'Even with no profit, buying at the minimum costs more than the estimated value.': 'Aun sin ganancia, comprar a la mínima cuesta más que el valor estimado.',
+  'Value is an estimate ({b}). If you think it is worth more, try it in the calculator below. Your margin and costs are in Settings.':
+    'El valor es una estimación ({b}). Si crees que vale más, pruébalo en la calculadora de abajo. Tu margen y costos están en Ajustes.',
+  'minimum is above your max bid': 'la mínima supera tu oferta máxima',
 };

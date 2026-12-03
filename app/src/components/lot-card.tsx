@@ -57,6 +57,12 @@ export function LotCard({ lot, width, onSaveChange }: { lot: Lot; width: number 
                 <T style={[styles.priceSm, { color: C.bid }]}>{compactUsd(lot.suggested_bid)}</T>
               </View>
             )}
+            {lot.verdict === 'PASS' && lot.max_bid != null && (
+              <View>
+                <Eyebrow color={C.alert}>{t('Your max')}</Eyebrow>
+                <T style={[styles.priceSm, { color: C.alert }]}>{lot.max_bid > 0 ? compactUsd(lot.max_bid) : '$0'}</T>
+              </View>
+            )}
             {lot.est_profit != null && lot.est_profit > 0 && (
               <View>
                 <Eyebrow>{t('Upside')}</Eyebrow>

@@ -12,7 +12,8 @@ import { C, F, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
 import { calcBid, rentalView } from '@/lib/bid';
 import { stepTexts } from '@/lib/checklists';
-import { readInvestor } from '@/lib/investor';
+import { explainVerdict } from '@/lib/bid';
+import { DEFAULT_INVESTOR, type Investor, readInvestor } from '@/lib/investor';
 import { BORDER_LABEL, CASE_SEARCH_URL, caseNumberDashed, compactUsd, daysUntil, FLAG_LABEL, inDays, POSITIVE_LABEL, roundLabel, serverText, shortDate, sourceLabel, title, TYPE_LABEL, typeLabel, usd, vehicleFacts, vehicleName } from '@/lib/format';
 import type { Lot, Market } from '@/lib/types';
 import { t } from '@/lib/i18n';
@@ -40,8 +41,9 @@ export default function LotScreen() {
     <Card style={{ gap: S.lg }}>
       <Row wrap gap={S.lg} style={{ alignItems: 'flex-start' }}>
         <Figure big label={t('Minimum bid')} value={usd(lot.base_value)} sub={lot.base_pct != null ? t('{p}% of {a} appraisal', { p: lot.base_pct, a: usd(lot.appraisal) }) : undefined} />
-        <Figure big label={t('Suggested offer')} value={usd(lot.suggested_bid)} tone={C.bid} sub={lot.max_bid != null ? t('walk away above {m}', { m: usd(lot.max_bid) }) : undefined} />
+        <Figure big label={t('Suggested offer')} value={lot.suggested_bid != null ? usd(lot.suggested_bid) : t('Pass')} tone={lot.suggested_bid != null ? C.bid : C.alert} sub={lot.max_bid != null ? t('walk away above {m}', { m: usd(lot.max_bid) }) : undefined} />
       </Row>
+      {lot.verdict !== 'BID' && <VerdictWhyBox lot={lot} />}
       <Rule style={{ marginVertical: 0 }} />
       <Row wrap gap={S.lg} style={{ alignItems: 'flex-start' }}>
         <Figure label={t('Deposit 10%')} value={usd(lot.deposit)} sub={lot.deposit_instalments ? t('{d} if paying in instalments', { d: usd(lot.deposit_instalments) }) : undefined} />
@@ -214,6 +216,50 @@ function Appraisal({ lot }: { lot: Lot }) {
   );
 }
 
+/** PASS / THIN in plain numbers: value, minus what you want to keep, minus costs, against the minimum. */
+function VerdictWhyBox({ lot }: { lot: Lot }) {
+  const [inv, setInv] = useState<Investor>(DEFAULT_INVESTOR);
+  useEffect(() => { readInvestor().then(setInv); }, []);
+  if (lot.market_value_est == null || lot.base_value == null) return null;
+  const pass = lot.verdict === 'PASS';
+  const w = explainVerdict({
+    legalMin: lot.base_value, marketValue: lot.market_value_est,
+    marginPct: inv.margin + (lot.needs_lawyer ? inv.risky_add : 0),
+    closingPct: lot.type_group === 'vehicle' ? inv.vehicle_closing : inv.closing,
+    repairs: lot.repairs ?? 0, possession: lot.possession_cost ?? 0, premiumPct: lot.premium_pct ?? 0,
+  });
+  const rows: [string, string][] = [
+    [t('Est. market value'), usd(w.value)],
+    [t('Your {p}% margin', { p: w.marginPct }), `− ${usd(w.marginAmt)}`],
+    ...(w.repairs ? [[t(lot.type_group === 'vehicle' ? 'Reconditioning' : 'Repairs'), `− ${usd(w.repairs)}`] as [string, string]] : []),
+    ...(w.possession ? [[t('Eviction / holding'), `− ${usd(w.possession)}`] as [string, string]] : []),
+    [t('Closing costs {p}%', { p: w.closingPct }), `− ${usd(w.closingAmt)}`],
+    [t('Most you should pay'), usd(w.maxBid)],
+    [t('Minimum bid'), usd(w.min)],
+  ];
+  const tone = pass ? C.alert : C.thin;
+  return (
+    <View style={[styles.whyBox, { borderLeftColor: tone }]}>
+      <Eyebrow color={tone}>{pass ? t('Why pass') : t('Why thin')}</Eyebrow>
+      <T>{pass
+        ? t('The minimum bid is {g} above the most you should pay, so any winning bid loses your margin.', { g: usd(w.gap) })
+        : t('You can bid, but there is only {g} between the minimum and the most you should pay. Expected competition would take the price to about {x}, past your limit, so offer close to the minimum.', { g: usd(w.gap), x: usd(w.target) })}</T>
+      <View style={{ gap: 2 }}>
+        {rows.map(([k, v], i) => (
+          <Row key={k} style={{ justifyContent: 'space-between', ...(i === rows.length - 2 ? styles.whyTotal : {}) }}>
+            <T variant="small" style={{ flexShrink: 1 }}>{k}</T>
+            <T style={{ fontFamily: F.mono, fontSize: 13, color: i >= rows.length - 2 ? C.ink : C.inkSoft }}>{v}</T>
+          </Row>
+        ))}
+      </View>
+      {pass && <T variant="small">{w.leftPct >= 0
+        ? t('Buying at the minimum leaves about {p}% margin; you want {m}%.', { p: Math.floor(w.leftPct), m: w.marginPct })
+        : t('Even with no profit, buying at the minimum costs more than the estimated value.')}</T>}
+      <T variant="small" style={{ color: C.inkFaint }}>{t('Value is an estimate ({b}). If you think it is worth more, try it in the calculator below. Your margin and costs are in Settings.', { b: lot.market_basis ? serverText(lot.market_basis) : '—' })}</T>
+    </View>
+  );
+}
+
 function Line({ text, tone }: { text: string; tone: string }) {
   return (
     <Row gap={8} style={{ alignItems: 'flex-start' }}>
@@ -290,7 +336,8 @@ function Calculator({ lot }: { lot: Lot }) {
         <Chip label={t('Instalments (15%)')} active={payment === 'plazo'} onPress={() => setPayment('plazo')} />
       </Row>
       <View style={styles.result}>
-        <Figure label={t('Offer')} value={r.suggested != null ? usd(r.suggested) : t('Pass')} tone={r.suggested != null ? C.bid : C.alert} />
+        <Figure label={t('Offer')} value={r.suggested != null ? usd(r.suggested) : t('Pass')} tone={r.suggested != null ? C.bid : C.alert}
+          sub={r.suggested == null ? t('minimum is above your max bid') : undefined} />
         <Figure label={t('Max bid')} value={usd(r.maxBid)} />
         <Figure label={t('Deposit')} value={usd(r.deposit)} />
         <Figure label={t('Profit')} value={compactUsd(r.profit)} tone={(r.profit ?? 0) > 0 ? C.bid : C.alert} sub={r.roiPct != null ? t('{p}% on cost', { p: r.roiPct.toFixed(0) }) : undefined} />
@@ -380,6 +427,8 @@ function CompRow({ lot }: { lot: Lot }) {
 }
 
 const styles = StyleSheet.create({
+  whyBox: { gap: S.sm, borderLeftWidth: 3, paddingLeft: S.md },
+  whyTotal: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.rule, paddingTop: 4, marginTop: 2 },
   head: { flexDirection: 'row', flexWrap: 'wrap', gap: S.lg, borderBottomWidth: 3, borderBottomColor: C.ink, paddingBottom: S.lg },
   src: { backgroundColor: C.ink, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 },
   srcText: { fontFamily: F.mono, fontSize: 10.5, color: C.paper, letterSpacing: 1, textTransform: 'uppercase' },
