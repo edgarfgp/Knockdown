@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { InvestorCard } from '@/components/investor-card';
 import { Button, Card, Chip, Eyebrow, Field, Row, Screen, T } from '@/components/ui';
@@ -25,7 +25,7 @@ export default function Settings() {
   const [busy, setBusy] = useState(false);
   const profile = useApi(() => api.profile(), 'profile');
   const facets = useApi(() => api.facets(), 'facets');
-  const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const [backupMsg, setBackupMsg] = useState<{ text: string; error?: boolean } | null>(null);
 
   const doExport = async () => {
     const data = await exportPersonalData();
@@ -34,7 +34,7 @@ export default function Settings() {
     a.href = URL.createObjectURL(blob);
     a.download = `knockdown-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
-    setBackupMsg(`Exported ${data.applications.length} bids.`);
+    setBackupMsg({ text: t('Exported {n} bids.', { n: data.applications.length }) });
   };
   const doImport = () => {
     const input = document.createElement('input');
@@ -44,8 +44,8 @@ export default function Settings() {
         const file = input.files?.[0]; if (!file) return;
         await importPersonalData(JSON.parse(await file.text()));
         invalidateAll();
-        setBackupMsg(t('Backup restored.'));
-      } catch (e) { setBackupMsg(t('Import failed: {e}', { e: (e as Error).message })); }
+        setBackupMsg({ text: t('Backup restored.') });
+      } catch (e) { setBackupMsg({ text: t('Import failed: {e}', { e: (e as Error).message }), error: true }); }
     };
     input.click();
   };
@@ -69,6 +69,88 @@ export default function Settings() {
     profile.setData(await api.saveProfile({ [k]: !profile.data[k] }));
   };
 
+  const { width } = useWindowDimensions();
+  const wide = width >= 900;
+  const openCount = facets.data?.sources.reduce((a, s) => a + s.n, 0) ?? 0;
+
+  const langCard = (
+    <Card style={{ gap: S.sm }}>
+      <Eyebrow>{t('Language')}</Eyebrow>
+      <Row gap={6}>
+        <Chip label="English" active={lang === 'en'} onPress={() => setLang('en')} />
+        <Chip label="Español" active={lang === 'es'} onPress={() => setLang('es')} />
+      </Row>
+      <T variant="small">{t('Court and bank texts stay in Spanish, as published.')}</T>
+    </Card>
+  );
+
+  const profileCard = (
+    <Card style={{ gap: S.md }}>
+      <Eyebrow>{t('Buyer profile')}</Eyebrow>
+      <T variant="small">{t('Shapes the step-by-step plan for new bids. Existing bids update when you change cash/instalments.')}</T>
+      {PROFILE_FIELDS.map(([k, label, help]) => {
+        const on = !!profile.data?.[k];
+        return (
+          <Pressable key={k} onPress={() => toggle(k)} accessibilityRole="switch" aria-checked={on} accessibilityState={{ checked: on }}
+            accessibilityLabel={t(label)} style={{ flexDirection: 'row', gap: S.md, alignItems: 'flex-start', paddingVertical: 6 }}>
+            <View style={{ width: 40, height: 24, borderRadius: 12, backgroundColor: on ? C.bid : C.rule, padding: 2, marginTop: 1 }}>
+              <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: C.card, marginLeft: on ? 16 : 0 }} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T variant="bodyMed">{t(label)}</T>
+              <T variant="small">{t(help)}</T>
+            </View>
+          </Pressable>
+        );
+      })}
+    </Card>
+  );
+
+  const dataCard = MODE === 'static' ? (
+    <Card style={{ gap: S.md }}>
+      <Eyebrow>{t('Data')}</Eyebrow>
+      <T>
+        {facets.data?.last_sync
+          ? t('{n} upcoming lots, updated {d}.', { n: openCount.toLocaleString('en-US'), d: shortDate(facets.data.last_sync.updated_at) })
+          : t('Loading…')}{' '}
+        {t('The board refreshes every morning from the court, BIESS and CFN portals.')}
+      </T>
+      <Row><Button kind="ghost" label={t('Reload data')} onPress={() => { reloadSnapshot(); invalidateAll(); }} /></Row>
+    </Card>
+  ) : null;
+
+  const backupCard = MODE === 'static' ? (
+    <Card style={{ gap: S.md }}>
+      <Eyebrow>{t('Your bids are stored on this device')}</Eyebrow>
+      <T variant="small">{t('Saved lots, bid plans, saved scenarios, your numbers and buyer profile stay in this browser. Export a backup now and then, or to move them to another device.')}</T>
+      {Platform.OS === 'web' ? (
+        <Row gap={S.sm} wrap>
+          <Button kind="ghost" label={t('Export backup')} onPress={doExport} />
+          <Button kind="ghost" label={t('Import backup')} onPress={doImport} />
+        </Row>
+      ) : <T variant="small">{t('Backup export is available on the web version.')}</T>}
+      {backupMsg && <T style={{ color: backupMsg.error ? C.alert : C.bid }}>{backupMsg.text}</T>}
+    </Card>
+  ) : null;
+
+  const connectionCard = MODE === 'remote' ? (
+    <Card style={{ gap: S.md }}>
+      <Eyebrow>{t('Connection')}</Eyebrow>
+      <Field label={t('API address')} value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} placeholder="https://knockdown-api.<you>.workers.dev" />
+      <Field label={t('API token')} value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} secureTextEntry />
+      <Row><Button label={t('Save & test')} onPress={save} loading={busy} /></Row>
+      {status && <T style={{ color: status.startsWith(t('Failed')) ? C.alert : C.bid }}>{status}</T>}
+    </Card>
+  ) : null;
+
+  const aboutCard = (
+    <Card style={{ gap: S.sm, borderRadius: R.lg }}>
+      <Eyebrow>{t('About the numbers')}</Eyebrow>
+      <T variant="small">{t('Lots are scraped daily from the Función Judicial, BIESS and CFN (Banco del Pacífico, BanEcuador) portals. Scores, market values and suggested bids are estimates from the published appraisals and comparable auction lots, not market listings. Border-zone flags are per canton. Check the title, the parcel and real asking prices before you commit a deposit.')}</T>
+      <T style={{ fontFamily: F.mono, fontSize: 12, color: C.inkFaint }}>KNOCKDOWN · ECUADOR</T>
+    </Card>
+  );
+
   return (
     <Screen>
       <View style={{ gap: 6, borderBottomWidth: 3, borderBottomColor: C.ink, paddingBottom: S.lg }}>
@@ -76,73 +158,31 @@ export default function Settings() {
         <T variant="display">{t('Settings')}</T>
       </View>
 
-      <Card style={{ gap: S.sm, maxWidth: 640 }}>
-        <Eyebrow>{t('Language')}</Eyebrow>
-        <Row gap={6}>
-          <Chip label="English" active={lang === 'en'} onPress={() => setLang('en')} />
-          <Chip label="Español" active={lang === 'es'} onPress={() => setLang('es')} />
-        </Row>
-        <T variant="small">{t('Court and bank texts stay in Spanish, as published.')}</T>
-      </Card>
-
-      {MODE === 'static' && <InvestorCard />}
-
-      <Card style={{ gap: S.md, maxWidth: 640 }}>
-        <Eyebrow>{t('Buyer profile')}</Eyebrow>
-        <T variant="small">{t('Shapes the step-by-step plan for new bids. Existing bids update when you change cash/instalments.')}</T>
-        {PROFILE_FIELDS.map(([k, label, help]) => {
-          const on = !!profile.data?.[k];
-          return (
-            <Pressable key={k} onPress={() => toggle(k)} style={{ flexDirection: 'row', gap: S.md, alignItems: 'flex-start', paddingVertical: 6 }}>
-              <View style={{ width: 40, height: 24, borderRadius: 12, backgroundColor: on ? C.bid : C.rule, padding: 2, marginTop: 1 }}>
-                <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: C.card, marginLeft: on ? 16 : 0 }} />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <T variant="bodyMed">{t(label)}</T>
-                <T variant="small">{t(help)}</T>
-              </View>
-            </Pressable>
-          );
-        })}
-      </Card>
-
-      {MODE === 'static' && (
-        <Card style={{ gap: S.md, maxWidth: 640 }}>
-          <Eyebrow>{t('Data')}</Eyebrow>
-          <T>
-            {facets.data?.last_sync ? t('{n} lots, updated {d}.', { n: facets.data.last_sync.lots.toLocaleString('en-US'), d: shortDate(facets.data.last_sync.updated_at) }) : t('Loading…')} {t('The board refreshes every morning from the court, BIESS and CFN portals.')}
-          </T>
-          <Row><Button kind="ghost" label={t('Reload data')} onPress={() => { reloadSnapshot(); invalidateAll(); }} /></Row>
-        </Card>
+      {wide ? (
+        <View style={{ flexDirection: 'row', gap: S.lg, alignItems: 'flex-start' }}>
+          <View style={{ flex: 1.15, gap: S.lg }}>
+            {MODE === 'static' && <InvestorCard />}
+            {profileCard}
+          </View>
+          <View style={{ flex: 1, gap: S.lg }}>
+            {langCard}
+            {dataCard}
+            {backupCard}
+            {connectionCard}
+            {aboutCard}
+          </View>
+        </View>
+      ) : (
+        <View style={{ gap: S.lg }}>
+          {langCard}
+          {MODE === 'static' && <InvestorCard />}
+          {profileCard}
+          {dataCard}
+          {backupCard}
+          {connectionCard}
+          {aboutCard}
+        </View>
       )}
-
-      {MODE === 'static' && (
-        <Card style={{ gap: S.md, maxWidth: 640 }}>
-          <Eyebrow>{t('Your bids are stored on this device')}</Eyebrow>
-          <T variant="small">{t('Saved lots, bid plans, saved scenarios, your numbers and buyer profile stay in this browser. Export a backup now and then, or to move them to another device.')}</T>
-          {Platform.OS === 'web' ? (
-            <Row gap={S.sm} wrap>
-              <Button kind="ghost" label={t('Export backup')} onPress={doExport} />
-              <Button kind="ghost" label={t('Import backup')} onPress={doImport} />
-            </Row>
-          ) : <T variant="small">{t('Backup export is available on the web version.')}</T>}
-          {backupMsg && <T style={{ color: backupMsg.includes('failed') ? C.alert : C.bid }}>{backupMsg}</T>}
-        </Card>
-      )}
-
-      {MODE === 'remote' && <Card style={{ gap: S.md, maxWidth: 640 }}>
-        <Eyebrow>{t('Connection')}</Eyebrow>
-        <Field label={t('API address')} value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} placeholder="https://knockdown-api.<you>.workers.dev" />
-        <Field label={t('API token')} value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} secureTextEntry />
-        <Row><Button label={t('Save & test')} onPress={save} loading={busy} /></Row>
-        {status && <T style={{ color: status.startsWith(t('Failed')) ? C.alert : C.bid }}>{status}</T>}
-      </Card>}
-
-      <Card style={{ gap: S.sm, maxWidth: 640, borderRadius: R.lg }}>
-        <Eyebrow>{t('About the numbers')}</Eyebrow>
-        <T variant="small">{t('Lots are scraped daily from the Función Judicial, BIESS and CFN (Banco del Pacífico, BanEcuador) portals. Scores, market values and suggested bids are estimates from the published appraisals and comparable auction lots, not market listings. Border-zone flags are per canton. Check the title, the parcel and real asking prices before you commit a deposit.')}</T>
-        <T style={{ fontFamily: F.mono, fontSize: 11, color: C.inkFaint }}>KNOCKDOWN · ECUADOR</T>
-      </Card>
     </Screen>
   );
 }

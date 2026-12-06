@@ -97,7 +97,7 @@ export const typeLabel = (ty: string | null | undefined) => {
 const ROUNDS: [RegExp, string, string][] = [
   [/primer|1s\b|^1/i, '1st round', '1.er señalamiento'], [/segund|2s\b|^2/i, '2nd round', '2.º señalamiento'],
   [/tercer|3s\b|^3/i, '3rd round', '3.er señalamiento'], [/cuart|^4/i, '4th round', '4.º señalamiento'],
-  [/quint|^5/i, '5th round', '5.º señalamiento'],
+  [/quint|^5/i, '5th round', '5.º señalamiento'], [/otro/i, 'Later round', 'Otro señalamiento'],
 ];
 /** "Tercer Señalamiento" -> "3rd round" (each unsold round can lower the minimum bid). */
 export const roundLabel = (r: string | null | undefined) => {

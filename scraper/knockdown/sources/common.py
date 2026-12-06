@@ -3,8 +3,10 @@ import html
 import re
 import unicodedata
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from playwright.async_api import Page, TimeoutError as PWTimeout
+if TYPE_CHECKING:
+    from playwright.async_api import Page
 
 PROVINCES = ["AZUAY", "BOLÍVAR", "CAÑAR", "CARCHI", "CHIMBORAZO", "COTOPAXI", "EL ORO", "ESMERALDAS",
              "GALÁPAGOS", "GUAYAS", "IMBABURA", "LOJA", "LOS RÍOS", "MANABÍ", "MORONA SANTIAGO", "NAPO",
@@ -59,8 +61,8 @@ def money(s: str | None) -> float | None:
     if "," in v and "." in v:
         v = v.replace(".", "").replace(",", ".") if v.rfind(",") > v.rfind(".") else v.replace(",", "")
     elif "," in v:
-        v = v.replace(",", ".") if re.search(r",\d{2}$", v) else v.replace(",", "")
-    elif re.search(r"\.\d{3}$", v):
+        v = v.replace(",", "") if re.fullmatch(r"\d{1,3}(,\d{3})+", v) else v.replace(",", ".")
+    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", v):
         v = v.replace(".", "")
     try:
         return float(v)
@@ -100,7 +102,8 @@ def now_iso() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
 
-async def settle(page: Page, ms=800):
+async def settle(page: "Page", ms=800):
+    from playwright.async_api import TimeoutError as PWTimeout
     try:
         await page.wait_for_load_state("networkidle", timeout=15000)
     except PWTimeout:

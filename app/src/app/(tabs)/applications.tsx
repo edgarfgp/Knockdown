@@ -61,16 +61,16 @@ export default function MyLots() {
           </Row>
         ) : (
           <Row gap={S.xl} wrap style={{ alignItems: 'flex-start' }}>
-            <Figure label={t('Planned bids')} value={usd(committed)} tone={budget != null && committed > budget ? C.alert : undefined}
+            <Figure style={{ minWidth: 145, flexBasis: 145 }} label={t('Planned bids')} value={usd(committed)} tone={budget != null && committed > budget ? C.alert : undefined}
               sub={budget != null ? t(committed > budget ? 'over your {b} budget' : 'of your {b} budget', { b: usd(budget) }) : undefined} />
-            <Figure label={t('Deposits needed')} value={usd(deposits)} tone={C.accent} />
+            <Figure style={{ minWidth: 145, flexBasis: 145 }} label={t('Deposits needed')} value={usd(deposits)} tone={C.accent} />
           </Row>
         )}
       </View>
       <Row gap={6} wrap>
-        <Chip label={t('Watching')} active={seg === 'watching'} onPress={() => setSeg('watching')} count={saved.length} />
-        <Chip label={t('Bidding')} active={seg === 'bidding'} onPress={() => setSeg('bidding')} count={bidding.length} />
-        <Chip label={t('Closed')} active={seg === 'closed'} onPress={() => setSeg('closed')} count={closed.length} />
+        <Chip role="tab" label={t('Watching')} active={seg === 'watching'} onPress={() => setSeg('watching')} count={saved.length} />
+        <Chip role="tab" label={t('Bidding')} active={seg === 'bidding'} onPress={() => setSeg('bidding')} count={bidding.length} />
+        <Chip role="tab" label={t('Closed')} active={seg === 'closed'} onPress={() => setSeg('closed')} count={closed.length} />
       </Row>
 
       {seg === 'watching' ? (
@@ -84,7 +84,7 @@ export default function MyLots() {
           )
       ) : error ? <ErrorBox error={error} onRetry={refetch} />
         : loading && !data ? <Loading />
-        : !list.length ? <Empty title={t(seg === 'bidding' ? 'No bids planned' : 'Nothing closed yet')} body={t('Open a saved lot and tap Plan a bid to get its step-by-step plan with due dates. Nothing is sent to the court or the bank.')} />
+        : !list.length ? <Empty title={t(seg === 'bidding' ? 'No bids planned' : 'Nothing closed yet')} body={t('Open any lot and tap Plan a bid to get its step-by-step plan with due dates. Nothing is sent to the court or the bank.')} />
         : list.map((a) => <AppCard key={a.id} a={a} patch={patch} onDelete={async () => { await api.deleteApplication(a.id); refetch(); }} />)}
     </Screen>
   );
@@ -140,7 +140,7 @@ function AppCard({ a, patch, onDelete }: { a: Application; patch: (id: string, b
 
   return (
     <Card style={{ gap: S.md, padding: 0, overflow: 'hidden' }}>
-      <Pressable onPress={() => setOpen((x) => !x)} style={{ padding: S.lg, gap: S.sm }}>
+      <Pressable onPress={() => setOpen((x) => !x)} accessibilityRole="button" aria-expanded={open} accessibilityState={{ expanded: open }} style={{ padding: S.lg, gap: S.sm }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }} wrap>
           <View style={{ flex: 1, minWidth: 220, gap: 2 }}>
             <T variant="eyebrow">{sourceLabel(lot.source, lot.institution)} · {lot.code}</T>
@@ -178,7 +178,9 @@ function AppCard({ a, patch, onDelete }: { a: Application; patch: (id: string, b
               const n = daysUntil(s.due);
               const late = !s.done && n != null && n < 0;
               return (
-                <Pressable key={s.key} onPress={() => patch(a.id, { toggle: s.key })} style={({ hovered }: any) => [styles.step, hovered && { backgroundColor: C.paper }]}>
+                <Pressable key={s.key} onPress={() => patch(a.id, { toggle: s.key })}
+                  accessibilityRole="checkbox" aria-checked={s.done} accessibilityState={{ checked: s.done }}
+                  style={({ hovered }: any) => [styles.step, hovered && { backgroundColor: C.paper }]}>
                   <View style={[styles.box, s.done && { backgroundColor: C.bid, borderColor: C.bid }]}>{s.done && <T style={{ color: C.paper, fontFamily: F.monoBold, fontSize: 12 }}>✓</T>}</View>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Row style={{ justifyContent: 'space-between' }} wrap>
@@ -209,7 +211,7 @@ const styles = StyleSheet.create({
   mast: { flexDirection: 'row', flexWrap: 'wrap', gap: S.lg, justifyContent: 'space-between', alignItems: 'flex-end', borderBottomWidth: 3, borderBottomColor: C.ink, paddingBottom: S.lg },
   progress: { height: 6, backgroundColor: C.paperDeep, borderRadius: 3, overflow: 'hidden' },
   bar: { height: 6, backgroundColor: C.bid },
-  status: { fontFamily: F.mono, fontSize: 11, color: C.accent, textTransform: 'uppercase', letterSpacing: 1 },
+  status: { fontFamily: F.mono, fontSize: 12, color: C.accent, textTransform: 'uppercase', letterSpacing: 0.8 },
   step: { flexDirection: 'row', gap: S.md, paddingVertical: 10, paddingHorizontal: 6, borderRadius: R.sm, borderBottomWidth: 1, borderBottomColor: C.rule },
   box: { width: 22, height: 22, borderRadius: 4, borderWidth: 1.5, borderColor: C.ink, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   note: { borderWidth: 1, borderColor: C.accent, backgroundColor: C.paper, borderRadius: R.sm, paddingHorizontal: 10, paddingVertical: 6 },

@@ -26,6 +26,7 @@ NOMINATIM = "https://nominatim.openstreetmap.org/search"
 UA = "Knockdown/1.0 (personal property-auction research; github.com/edgarfgp/Knockdown)"
 GEO_VERSION = 2
 EC_BOX = (-5.1, 1.7, -81.2, -75.1)  # lat min/max, lon min/max (mainland)
+GALAPAGOS_BOX = (-1.6, 1.8, -92.1, -89.0)  # lat min/max, lon min/max (Galápagos)
 MAX_FROM_CANTON_KM = 45
 
 SCHEMA = """
@@ -49,7 +50,10 @@ def fold(s: str | None) -> str:
 
 
 def in_ecuador(lat: float, lon: float) -> bool:
-    return EC_BOX[0] <= lat <= EC_BOX[1] and EC_BOX[2] <= lon <= EC_BOX[3]
+    return (
+        (EC_BOX[0] <= lat <= EC_BOX[1] and EC_BOX[2] <= lon <= EC_BOX[3])
+        or (GALAPAGOS_BOX[0] <= lat <= GALAPAGOS_BOX[1] and GALAPAGOS_BOX[2] <= lon <= GALAPAGOS_BOX[3])
+    )
 
 
 def km(a: tuple, b: tuple) -> float:
@@ -91,16 +95,18 @@ def _num(s: str) -> float:
     return float(s.replace(",", "."))
 
 
-def coords_in_text(text: str | None) -> tuple[float, float] | None:
+def coords_in_text(text: str | None, near: tuple[float, float] | None = None) -> tuple[float, float] | None:
     t = fold(text)
     if not t:
         return None
-    m = re.search(r"(?:coordenad|latitud|gps|ubicaci[oó]n geogr|google)[^\d-]{0,80}(-?[0-4][.,]\d{4,})\s*[,;/ ]\s*(?:longitud\s*:?\s*)?(-?(?:7[5-9]|8[01])[.,]\d{4,})", t)
+    m = re.search(r"(?:coordenad|latitud|gps|ubicaci[oó]n geogr|google)[^\d-]{0,80}(-?[0-4][.,]\d{4,})\s*[,;/ ]\s*(?:longitud\s*:?\s*)?(-?(?:7[5-9]|8[01]|89|9[01])[.,]\d{4,})", t)
     if m:
-        lat, lon = _num(m.group(1)), -abs(_num(m.group(2)))
-        for la in (lat, -lat):  # sign of latitude is often dropped
-            if in_ecuador(la, lon):
-                return la, lon
+        raw_lat = m.group(1)
+        lat, lon = _num(raw_lat), -abs(_num(m.group(2)))
+        raw_cands = [(lat, lon)] if raw_lat.startswith("-") else [(lat, lon), (-lat, lon)]
+        cands = [c for c in raw_cands if in_ecuador(*c)]
+        if cands:
+            return min(cands, key=lambda c: km(c, near)) if near else cands[0]
     pairs = [
         r"\b(?:x|este|e)\s*[:=]?\s*" + _NUM + r"\s*(?:m\b)?[\s;,]*(?:y|norte|n)\s*[:=]?\s*" + _NUM,
         r"\b(?:y|norte|n)\s*[:=]?\s*" + _NUM + r"\s*(?:m\b)?[\s;,]*(?:x|este|e)\s*[:=]?\s*" + _NUM,
@@ -115,10 +121,13 @@ def coords_in_text(text: str | None) -> tuple[float, float] | None:
             south = n > 5_000_000
             if not south and n > 200_000:
                 continue
-            for zone in (17, 18):
+            utm_cands = []
+            for zone in (17, 18, 15, 16):
                 lat, lon = utm_to_latlon(e, n, zone, south)
                 if in_ecuador(lat, lon):
-                    return lat, lon
+                    utm_cands.append((lat, lon))
+            if utm_cands:
+                return min(utm_cands, key=lambda c: km(c, near)) if near else utm_cands[0]
     return None
 
 
@@ -199,11 +208,11 @@ def place_queries(lot: dict) -> list[tuple[str, bool]]:
 
 
 def locate(con, lot: dict, canton_cache: dict) -> tuple[float, float, str, str] | None:
-    p = coords_in_text(lot.get("description"))
     key = (lot.get("province"), lot.get("canton"))
     if key not in canton_cache:
         canton_cache[key] = canton_point(con, *key) if all(key) else None
     centre = canton_cache[key]
+    p = coords_in_text(lot.get("description"), near=centre)
     if p and (not centre or km(p, centre) < 80):
         return p[0], p[1], "exact", "coordinates in the listing"
     if not centre:

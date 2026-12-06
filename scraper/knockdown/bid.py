@@ -104,9 +104,8 @@ def calc(lot: dict, cfg: dict) -> dict:
     elif target <= max_bid:
         verdict, suggested = "BID", target
     else:
-        verdict, suggested = "BID (thin)", _round_up_odd(legal_min)
-        if suggested > max_bid:
-            suggested = math.ceil(legal_min)
+        verdict = "BID (thin)"
+        suggested = min(_round_up_odd(legal_min), max(legal_min, math.floor(max_bid)))
     total_cost = suggested * (1 + closing) + repairs + possession if suggested else None
     return {
         "legal_min_bid": round(legal_min, 2),

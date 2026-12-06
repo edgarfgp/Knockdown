@@ -2,7 +2,7 @@ node_modules/
 __pycache__/
 *.pyc
 *.log
-*.png
+scraper/*.png
 .wrangler/
 .dev.vars
 .env*.local

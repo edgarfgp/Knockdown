@@ -12,24 +12,28 @@ log = logging.getLogger("knockdown.enrich")
 MODEL = os.getenv("REMATES_MODEL", "claude-sonnet-5-5")
 
 RED_FLAGS = {
-    "occupied": r"ocupad|habitad[oa] por|arrendad|inquilin",
-    "invasion": r"invasi|posesionari",
-    "fractional_rights": r"derechos y acciones|cuota|porcentaje de|alícuota",
+    "occupied": r"(?<!des)\bocupad|\bhabitad[oa] por|\barrendad|\binquilin",
+    "invasion": r"\binvasi|\bposesionari",
+    "fractional_rights": r"derechos y acciones|\bcuota\b|porcentaje de|al[ií]cuota",
     "steep_or_risky_terrain": r"pendiente|escarpad|escarbad|deslizamiento|inundab|quebrada|riesgo",
     "poor_condition": r"deterior|mal estado|regular estado|estado regular|inconclus|abandonad|ruina",
     "legal_issues": r"prohibici|gravamen|hipoteca|litigio|embargo previo|sin escritura|irregular(?:idad)? legal",
     "no_basic_services": r"no cuenta con (?:servicios|agua|luz|alcantarillado)|sin servicios",
-    "no_access": r"sin acceso|acceso difícil|camino de herradura",
+    "no_access": r"sin acceso|acceso dif[ií]cil|camino de herradura",
+}
+_NEGATED_BEFORE = {
+    "occupied": re.compile(r"(?:no\s+(?:se\s+encuentra\s+|est[aá]\s+)?|sin\s+)$"),
+    "legal_issues": re.compile(r"(?:libre\s+de\s+|sin\s+|no\s+(?:registra|tiene|pesa|presenta)\s+(?:ning[uú]n\s+|ninguna\s+)?|ni\s+)$"),
 }
 POSITIVES = {
-    "basic_services": r"agua potable|alcantarillado|energía eléctrica",
+    "basic_services": r"agua potable|alcantarillado|energ[ií]a el[eé]ctrica",
     "paved_access": r"asfalt|adoquin|pavimentad|hormig[oó]n",
-    "central_location": r"centro (?:de la ciudad|urbano|económico)|zona comercial|consolidad",
-    "commercial_potential": r"comercial|local",
+    "central_location": r"centro (?:de la ciudad|urbano|econ[oó]mico)|zona comercial|consolidad",
+    "commercial_potential": r"\b(?:comercial(?:es)?|local(?:es)?)\b",
 }
 
 _AREA = r"(?<![\w.,])(\d+(?:[.,]\d+)*)\s*(m2|m²|mts2|metros cuadrados|ha\b|hect[aá]reas)"
-HEURISTIC_VERSION = 2  # bump to re-parse every stored description with the current rules
+HEURISTIC_VERSION = 3  # bump to re-parse every stored description with the current rules
 MAX_PPM2 = 4000  # no property in Ecuador is appraised above ~$4,000/m2: a higher figure means we read the wrong area
 
 
@@ -77,6 +81,15 @@ def _area_near(text: str, keys: str, skip: str | None = None) -> float | None:
     return None
 
 
+def _has_flag(key: str, rx: str, text: str) -> bool:
+    neg = _NEGATED_BEFORE.get(key)
+    for m in re.finditer(rx, text):
+        if neg and neg.search(text[max(0, m.start() - 40): m.start()]):
+            continue
+        return True
+    return False
+
+
 def heuristic(desc: str | None, lot_type: str | None) -> dict:
     t = _clean((desc or "").lower())
     # the court portal's own summary fields win when present
@@ -106,7 +119,7 @@ def heuristic(desc: str | None, lot_type: str | None) -> dict:
     if lot_type and any(k in lot_type.lower() for k in ("departamento", "oficina", "local")) and not built:
         built, land = land, None  # unit areas are floor areas
     share = re.search(r"(\d{1,3}(?:[.,]\d+)?)\s*%\s*(?:de los derechos|de derechos|de las acciones)", t)
-    flags = [k for k, rx in RED_FLAGS.items() if re.search(rx, t)]
+    flags = [k for k, rx in RED_FLAGS.items() if _has_flag(k, rx, t)]
     if lot_type and "derechos" in lot_type.lower() and "fractional_rights" not in flags:
         flags.append("fractional_rights")
     return {

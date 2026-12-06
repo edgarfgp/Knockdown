@@ -1,20 +1,21 @@
 // "Deal ledger": warm registry paper, ink, a green BID stamp and vermilion deadlines.
+// All foreground/background pairs meet WCAG 2.1 AA (>= 4.5:1 for normal text).
 export const C = {
   paper: '#F3EFE6',
   paperDeep: '#E9E3D6',
   card: '#FBF9F4',
   ink: '#16181D',
   inkSoft: '#4A4D55',
-  inkFaint: '#8C8A84',
+  inkFaint: '#605E58',
   rule: '#D8D1C2',
   bid: '#17694A',
   bidSoft: '#DCEBE2',
-  thin: '#9A6B12',
-  thinSoft: '#F3E6C8',
-  pass: '#8C8A84',
+  thin: '#754D06',
+  thinSoft: '#F5EAD0',
+  pass: '#595752',
   passSoft: '#ECE8E0',
-  alert: '#D2432A',
-  alertSoft: '#F7DDD6',
+  alert: '#B43019',
+  alertSoft: '#FBE8E3',
   accent: '#1F3B73',
 };
 

@@ -1,4 +1,4 @@
-import { usePathname } from 'expo-router';
+import { Link, usePathname } from 'expo-router';
 import { Tabs, TabList, TabSlot, TabTrigger, TabTriggerSlotProps } from 'expo-router/ui';
 import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -65,10 +65,62 @@ export default function AppTabs() {
   );
 }
 
+/** Standalone top nav bar for non-tab web pages (e.g. lot detail), keeping global navigation reachable. */
+export function WebNavBar() {
+  const { width } = useWindowDimensions();
+  const pathname = usePathname();
+  const pad = Math.max(S.lg, (width - MaxWidth) / 2 + S.lg);
+  if (width < 700) {
+    return (
+      <View style={[styles.top, { paddingHorizontal: S.lg }]}>
+        <Link href="/" asChild>
+          <Pressable accessibilityRole="link" style={styles.brand}>
+            <T style={styles.brandMark}>K</T>
+            <View>
+              <T style={styles.brandText}>Knockdown.</T>
+              <T style={styles.brandSub}>{tr('ECUADOR · PROPERTY AUCTIONS')}</T>
+            </View>
+          </Pressable>
+        </Link>
+      </View>
+    );
+  }
+  return (
+    <View style={[styles.bar, { paddingHorizontal: pad }]}>
+      <Link href="/" asChild>
+        <Pressable accessibilityRole="link" style={styles.brand}>
+          <T style={styles.brandMark}>K</T>
+          <View>
+            <T style={styles.brandText}>Knockdown.</T>
+            <T style={styles.brandSub}>{tr('ECUADOR · PROPERTY AUCTIONS')}</T>
+          </View>
+        </Pressable>
+      </Link>
+      <View style={{ flexGrow: 1 }} />
+      {TABS.map((t) => (
+        <Link key={t.name} href={t.href} asChild>
+          <NavLinkButton active={pathname === t.href}>{tr(t.label)}</NavLinkButton>
+        </Link>
+      ))}
+    </View>
+  );
+}
+
+function NavLinkButton({ children, active, ...props }: any) {
+  const [hover, setHover] = useState(false);
+  return (
+    <Pressable {...props} accessibilityRole="link" {...({ 'aria-current': active ? 'page' : undefined } as any)}
+      onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)}
+      style={StyleSheet.flatten([styles.tab, active && styles.tabOn, hover && !active && { backgroundColor: C.paperDeep }])}>
+      <T style={[styles.tabText, active && { color: C.paper }]}>{children}</T>
+    </Pressable>
+  );
+}
+
 function BottomButton({ children, isFocused: _f, ref: _ref, path, ...props }: TabTriggerSlotProps & { path: string }) {
   const isFocused = usePathname() === path;
   return (
-    <Pressable {...(props as any)} style={styles.bottomTab}>
+    <Pressable {...(props as any)} accessibilityRole="tab" aria-selected={isFocused} accessibilityState={{ selected: isFocused }} style={styles.bottomTab}>
       <View style={[styles.dot, isFocused && { backgroundColor: C.ink }]} />
       <T style={[styles.bottomText, isFocused && { color: C.ink, fontFamily: F.bodySemi }]}>{children}</T>
     </Pressable>
@@ -79,7 +131,8 @@ function TabButton({ children, isFocused: _f, ref: _ref, path, ...props }: TabTr
   const [hover, setHover] = useState(false);
   const isFocused = usePathname() === path;
   return (
-    <Pressable {...(props as any)} onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)}
+    <Pressable {...(props as any)} accessibilityRole="tab" aria-selected={isFocused} accessibilityState={{ selected: isFocused }}
+      onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)}
       style={StyleSheet.flatten([styles.tab, isFocused && styles.tabOn, hover && !isFocused && { backgroundColor: C.paperDeep }])}>
       <T style={[styles.tabText, isFocused && { color: C.paper }]}>{children}</T>
     </Pressable>
@@ -96,7 +149,7 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: S.sm },
   brandMark: { fontFamily: F.display, fontSize: 22, color: C.paper, backgroundColor: C.ink, width: 36, height: 36, lineHeight: 36, textAlign: 'center', borderRadius: 4 },
   brandText: { fontFamily: F.display, fontSize: 20, color: C.ink, letterSpacing: -0.6, lineHeight: 21 },
-  brandSub: { fontFamily: F.mono, fontSize: 9, color: C.inkFaint, letterSpacing: 1.6 },
+  brandSub: { fontFamily: F.mono, fontSize: 10.5, color: C.inkFaint, letterSpacing: 1.2 },
   tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 6 },
   tabOn: { backgroundColor: C.ink },
   tabText: { fontFamily: F.bodySemi, fontSize: 14, color: C.ink },

@@ -2,8 +2,6 @@
 import logging
 import re
 
-from playwright.async_api import async_playwright
-
 from ..scrape import _launch
 from .common import dmy, field, money, norm_canton, norm_province, settle, text
 
@@ -57,6 +55,7 @@ def parse_detail(page_html: str) -> dict:
 
 
 async def scrape(headless=True, details=True) -> list[dict]:
+    from playwright.async_api import async_playwright
     lots: dict[str, dict] = {}
     async with async_playwright() as p:
         browser = await _launch(p, headless)

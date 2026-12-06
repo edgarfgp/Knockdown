@@ -148,7 +148,7 @@ def main():
         log.info("report: deals.csv, deals.html, digest.md")
 
     if "export" in stages:
-        n = export_d1(con, {l["id"] for l in lots}, "d1.sql")
+        n = export_d1(con, {l["id"] for l in lots}, "d1.sql", market=market)
         log.info("export: %d lots -> d1.sql", n)
         n = export_json(con, {l["id"] for l in lots}, a.json_dir)
         with open(f"{a.json_dir}/history.json", "w", encoding="utf-8") as fh:  # sell-through record for the app
@@ -164,17 +164,33 @@ def _sql(v):
     return "'" + str(v).replace("'", "''") + "'"
 
 
-def export_d1(con, ids: set[str], path: str) -> int:
+def export_d1(con, ids: set[str], path: str, market: dict | None = None) -> int:
     """Full refresh of the scraped tables. User tables (applications, scenarios, notes) are never touched."""
-    lines = ["DELETE FROM analysis;", "DELETE FROM lots;"]
+    con.executescript(geo.SCHEMA)
+    lines = [
+        "CREATE TABLE IF NOT EXISTS geo (id TEXT PRIMARY KEY, lat REAL, lon REAL, precision TEXT, label TEXT, v INTEGER);",
+        "DELETE FROM analysis;",
+        "DELETE FROM geo;",
+        "DELETE FROM lots;",
+    ]
     for r in con.execute("SELECT * FROM lots"):
         if r["id"] in ids:
-            lines.append(f"INSERT INTO lots ({','.join(db.LOT_COLS)}) VALUES ({','.join(_sql(r[c]) for c in db.LOT_COLS)});")
+            row = {c: r[c] for c in db.LOT_COLS}
+            if row.get("province"):
+                row["province"] = norm_province(row["province"])
+            lines.append(f"INSERT INTO lots ({','.join(db.LOT_COLS)}) VALUES ({','.join(_sql(row[c]) for c in db.LOT_COLS)});")
     cols = [c[1] for c in con.execute("PRAGMA table_info(analysis)")]
     for r in con.execute("SELECT * FROM analysis"):
-        lines.append(f"INSERT INTO analysis ({','.join(cols)}) VALUES ({','.join(_sql(r[c]) for c in cols)});")
+        if r["id"] in ids:
+            lines.append(f"INSERT INTO analysis ({','.join(cols)}) VALUES ({','.join(_sql(r[c]) for c in cols)});")
+    geo_cols = [c[1] for c in con.execute("PRAGMA table_info(geo)")]
+    for r in con.execute("SELECT * FROM geo"):
+        if r["id"] in ids:
+            lines.append(f"INSERT INTO geo ({','.join(geo_cols)}) VALUES ({','.join(_sql(r[c]) for c in geo_cols)});")
     meta = json.dumps({"updated_at": db.now(), "lots": len(ids)})
     lines.append(f"INSERT OR REPLACE INTO meta (key, value) VALUES ('last_sync', {_sql(meta)});")
+    if market is not None:
+        lines.append(f"INSERT OR REPLACE INTO meta (key, value) VALUES ('history', {_sql(json.dumps(market, ensure_ascii=False, separators=(',', ':')))});")
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines))
     return len(ids)

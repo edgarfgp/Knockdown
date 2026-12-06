@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS analysis (
 );
 CREATE INDEX IF NOT EXISTS ix_analysis_score ON analysis(score);
 
+CREATE TABLE IF NOT EXISTS geo (
+  id TEXT PRIMARY KEY, lat REAL, lon REAL, precision TEXT, label TEXT, v INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 
 -- User tables: never touched by the sync. Applications keep a snapshot so they survive the lot leaving the board.

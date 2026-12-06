@@ -76,11 +76,13 @@ def _migrate_v1(con):
 
 def upsert_lots(con, rows: list[dict]):
     """Insert new lots; on conflict refresh listing fields always and detail fields only when provided."""
-    from .sources.common import type_group
+    from .sources.common import norm_province, type_group
     ts = now()
     for r in rows:
         r = {**r}
         r["id"] = f"{r['source']}:{r['code']}"
+        if r.get("province"):
+            r["province"] = norm_province(r["province"])
         r.setdefault("type_group", type_group(r.get("type")))
         r["first_seen"] = ts
         r["last_seen"] = ts

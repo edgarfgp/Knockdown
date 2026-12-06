@@ -9,7 +9,8 @@
     "db:schema:remote": "wrangler d1 execute knockdown --remote --file=schema.sql",
     "db:sync:local": "wrangler d1 execute knockdown --local --file=../scraper/d1.sql",
     "db:sync:remote": "wrangler d1 execute knockdown --remote --file=../scraper/d1.sql",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "hono": "^4.7.0"

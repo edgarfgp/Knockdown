@@ -48,6 +48,7 @@
     "lint": "expo lint",
     "export:web": "expo export --platform web",
     "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
     "build:pages": "expo export --platform web && node scripts/web-head.mjs && cp dist/index.html dist/404.html && touch dist/.nojekyll"
   },
   "private": true

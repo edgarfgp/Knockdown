@@ -5,7 +5,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { C, F, MaxWidth, R, S } from '@/constants/theme';
-import { refreshData } from '@/lib/api';
+import { MODE, refreshData } from '@/lib/api';
 import { t } from '@/lib/i18n';
 
 const PULL = 70;  // px to pull down at the top before releasing refreshes
@@ -78,10 +78,14 @@ export function Rule({ style }: { style?: ViewStyle }) {
   return <View style={[{ height: 1, backgroundColor: C.rule, marginVertical: S.lg }, style]} />;
 }
 
-export function Chip({ label, active, onPress, count, tone = 'ink' }: { label: string; active?: boolean; onPress?: () => void; count?: number; tone?: 'ink' | 'bid' }) {
+export function Chip({ label, active, onPress, count, tone = 'ink', role = 'button' }: {
+  label: string; active?: boolean; onPress?: () => void; count?: number; tone?: 'ink' | 'bid'; role?: 'button' | 'tab';
+}) {
   const on = tone === 'bid' ? C.bid : C.ink;
+  const webAria = role === 'tab' ? { 'aria-selected': !!active } : { 'aria-pressed': !!active };
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.chip, active && { backgroundColor: on, borderColor: on }, pressed && { opacity: 0.7 }]}>
+    <Pressable onPress={onPress} accessibilityRole={role} accessibilityState={{ selected: !!active }} {...(webAria as any)}
+      style={({ pressed }) => [styles.chip, active && { backgroundColor: on, borderColor: on }, pressed && { opacity: 0.7 }]}>
       <T variant="chip" style={{ color: active ? C.paper : C.ink }}>{label}</T>
       {count != null && <T variant="chipCount" style={{ color: active ? C.paperDeep : C.inkFaint }}>{count}</T>}
     </Pressable>
@@ -105,28 +109,35 @@ export function Button({ label, onPress, kind = 'primary', disabled, loading, ic
   const fg = kind === 'ghost' ? C.ink : C.paper;
   return (
     <Pressable disabled={disabled || loading} onPress={onPress}
+      accessibilityRole="button" aria-disabled={!!(disabled || loading)} aria-busy={!!loading}
+      accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
       style={({ pressed }) => [styles.button, { backgroundColor: bg }, kind === 'ghost' && { borderWidth: 1, borderColor: C.ink }, kind === 'ghostLight' && { borderWidth: 1, borderColor: C.paperDeep }, (pressed || disabled) && { opacity: 0.6 }]}>
       {loading ? <ActivityIndicator color={fg} /> : <>{icon}<T variant="button" style={{ color: fg }}>{label}</T></>}
     </Pressable>
   );
 }
 
-export function Field({ label, suffix, prefix, ...p }: TextInputProps & { label: string; suffix?: string; prefix?: string }) {
+export function Field({ label, suffix, prefix, containerStyle, onFocus, onBlur, ...p }: TextInputProps & { label: string; suffix?: string; prefix?: string; containerStyle?: ViewStyle }) {
+  const [focused, setFocused] = useState(false);
   return (
-    <View style={{ gap: 4, flexGrow: 1, flexBasis: 150, minWidth: 120 }}>
+    <View style={[{ gap: 4, flexGrow: 1, flexBasis: 140, minWidth: 120 }, containerStyle]}>
       <Eyebrow>{label}</Eyebrow>
-      <View style={styles.field}>
+      <View style={[styles.field, focused && styles.fieldFocus]}>
         {prefix && <T variant="mono" style={{ color: C.inkFaint }}>{prefix}</T>}
-        <TextInput placeholderTextColor={C.inkFaint} {...p} style={[styles.input, p.style]} />
+        <TextInput placeholderTextColor={C.inkFaint} accessibilityLabel={label}
+          {...p}
+          onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); onBlur?.(e); }}
+          style={[styles.input, p.style]} />
         {suffix && <T variant="mono" style={{ color: C.inkFaint }}>{suffix}</T>}
       </View>
     </View>
   );
 }
 
-export function Figure({ label, value, sub, tone, big }: { label: string; value: string; sub?: string; tone?: string; big?: boolean }) {
+export function Figure({ label, value, sub, tone, big, style }: { label: string; value: string; sub?: string; tone?: string; big?: boolean; style?: ViewStyle }) {
   return (
-    <View style={{ gap: 2, minWidth: 110, flexGrow: 1, flexShrink: 1, flexBasis: 110, maxWidth: '100%' }}>
+    <View style={[{ gap: 2, minWidth: 130, flexGrow: 1, flexShrink: 1, flexBasis: 130, maxWidth: '100%' }, style]}>
       <Eyebrow>{label}</Eyebrow>
       <T style={{ fontFamily: F.monoBold, fontSize: big ? 30 : 20, color: tone ?? C.ink, letterSpacing: -0.5 }}>{value}</T>
       {sub ? <T variant="small" style={{ color: C.inkFaint }}>{sub}</T> : null}
@@ -146,7 +157,7 @@ export function ErrorBox({ error, onRetry }: { error: Error; onRetry?: () => voi
   return (
     <Card style={{ borderColor: C.alert, gap: S.sm }}>
       <T variant="h3" style={{ color: C.alert }}>{t('Couldn’t load')}</T>
-      <T>{error.message}. Check the API address and token in Settings.</T>
+      <T>{error.message}.{MODE === 'remote' ? ' ' + t('Check the API address and token in Settings.') : ''}</T>
       {onRetry && <View style={{ alignSelf: 'flex-start' }}><Button kind="ghost" label={t('Retry')} onPress={onRetry} /></View>}
     </Card>
   );
@@ -173,10 +184,10 @@ export const textStyles = StyleSheet.create({
   body: { fontFamily: F.body, fontSize: 15, lineHeight: 22, color: C.ink },
   bodyMed: { fontFamily: F.bodyMed, fontSize: 15, lineHeight: 22, color: C.ink },
   small: { fontFamily: F.body, fontSize: 13, lineHeight: 18, color: C.inkSoft },
-  eyebrow: { fontFamily: F.mono, fontSize: 10.5, letterSpacing: 1.4, textTransform: 'uppercase', color: C.inkFaint },
+  eyebrow: { fontFamily: F.mono, fontSize: 11.5, letterSpacing: 1.2, textTransform: 'uppercase', color: C.inkFaint },
   mono: { fontFamily: F.mono, fontSize: 14, color: C.ink },
-  chip: { fontFamily: F.bodySemi, fontSize: 13, color: C.ink },
-  chipCount: { fontFamily: F.mono, fontSize: 11 },
+  chip: { fontFamily: F.bodySemi, fontSize: 13.5, color: C.ink },
+  chipCount: { fontFamily: F.mono, fontSize: 12 },
   button: { fontFamily: F.bodySemi, fontSize: 15 },
 });
 
@@ -184,10 +195,11 @@ const styles = StyleSheet.create({
   pull: { height: 44, alignItems: 'center', justifyContent: 'center' },
   screen: { flex: 1, backgroundColor: C.paper },
   inner: { width: '100%', maxWidth: MaxWidth, paddingHorizontal: S.lg, gap: S.lg },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: C.rule, backgroundColor: C.card },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, paddingVertical: 8, minHeight: 38, borderRadius: 999, borderWidth: 1, borderColor: C.rule, backgroundColor: C.card },
   stamp: { borderWidth: 1.5, borderRadius: 4, transform: [{ rotate: '-3deg' }], alignSelf: 'flex-start' },
   button: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 12, borderRadius: R.md, minHeight: 46 },
-  field: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: C.rule, backgroundColor: C.card, borderRadius: R.sm, paddingHorizontal: 10 },
+  field: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderColor: C.rule, backgroundColor: C.card, borderRadius: R.sm, paddingHorizontal: 10 },
+  fieldFocus: { borderColor: C.accent },
   input: { flex: 1, fontFamily: F.mono, fontSize: 16, color: C.ink, paddingVertical: 10, minWidth: 40, outlineStyle: 'none' } as any,
   card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.rule, borderRadius: R.lg, padding: S.lg },
 });

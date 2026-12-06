@@ -35,7 +35,7 @@ export function BoardMap({ filters }: { filters: Filters }) {
     for (const p of points) for (let i = 0; i < p.id.length; i++) h = (h * 31 + p.id.charCodeAt(i)) | 0;
     return `${points.length}:${h}`;
   }, [points]);
-  const mapH = Math.max(380, Math.min(720, Math.round(height * (width < 700 ? 0.62 : 0.7))));
+  const mapH = Math.max(360, Math.min(620, Math.round(height * (width < 700 ? 0.58 : 0.62))));
 
   if (data.error) return <ErrorBox error={data.error} onRetry={data.refetch} />;
   if (!data.data) return <Loading />;
@@ -43,6 +43,15 @@ export function BoardMap({ filters }: { filters: Filters }) {
 
   return (
     <View style={{ gap: S.sm }}>
+      <Row wrap gap={S.md} style={{ alignItems: 'center' }}>
+        <Legend color={C.bid} label={t('Worth bidding')} />
+        <Legend color={C.thin} label={t('Thin')} />
+        <Legend color={C.pass} label={t('Pass')} />
+        <Legend color={C.ink} label={t('Exact')} solid />
+        <Legend color={C.ink} label={t('Approximate')} ring />
+        <Chip label={t('Border zone')} active={border} onPress={() => setBorder(!border)} />
+      </Row>
+
       <View style={[styles.mapBox, { height: mapH }]}>
         <Suspense fallback={<Loading />}>
           <LotMap points={points} selected={selected} fitKey={fitKey} colors={MAP_COLORS}
@@ -52,14 +61,6 @@ export function BoardMap({ filters }: { filters: Filters }) {
         {lot && <SelectedLot lot={lot} onClose={() => setSelected(null)} />}
       </View>
 
-      <Row wrap gap={S.md} style={{ alignItems: 'center' }}>
-        <Legend color={C.bid} label={t('Worth bidding')} />
-        <Legend color={C.thin} label={t('Thin')} />
-        <Legend color={C.pass} label={t('Pass')} />
-        <Legend color={C.ink} label={t('Exact')} solid />
-        <Legend color={C.ink} label={t('Approximate')} ring />
-        <Chip label={t('Border zone')} active={border} onPress={() => setBorder(!border)} />
-      </Row>
       <T variant="small">
         {t('{n} lots on the map, {exact} at an exact spot (vehicles aren’t mapped). The rest are placed by street, neighbourhood, parish or canton, so hollow rings show the area, not the plot.', { n: points.length.toLocaleString('en-US'), exact })}
         {missing > 0 ? ' ' + t('{n} not placed yet.', { n: missing }) : ''} {t('Pinch or scroll to zoom; tap a number to zoom into a group.')}
@@ -88,8 +89,8 @@ function SelectedLot({ lot, onClose }: { lot: Lot; onClose: () => void }) {
         </Pressable>
       </Link>
       <View style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <Pressable onPress={onClose} accessibilityLabel={t('Close')} hitSlop={10}><T style={styles.close}>✕</T></Pressable>
-        {lot.lat != null && <Pressable onPress={() => Linking.openURL(googleMapsUrl(lot.lat!, lot.lon!))} hitSlop={6}><T style={styles.link}>{t('Maps ↗')}</T></Pressable>}
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10}><T style={styles.close}>✕</T></Pressable>
+        {lot.lat != null && <Pressable onPress={() => Linking.openURL(googleMapsUrl(lot.lat!, lot.lon!))} accessibilityRole="link" hitSlop={6}><T style={styles.link}>{t('Maps ↗')}</T></Pressable>}
       </View>
     </View>
   );
@@ -111,7 +112,7 @@ function Legend({ color, label, solid, ring }: { color: string; label: string; s
 const styles = StyleSheet.create({
   mapBox: { borderRadius: R.lg, overflow: 'hidden', borderWidth: 1, borderColor: C.rule, backgroundColor: C.paperDeep },
   link: { fontFamily: F.bodySemi, color: C.accent, fontSize: 14 },
-  sheet: { position: 'absolute', left: S.sm, right: S.sm, bottom: S.sm, flexDirection: 'row', gap: S.sm, padding: S.sm,
+  sheet: { position: 'absolute', left: S.sm, right: S.sm, bottom: S.sm, maxWidth: 460, flexDirection: 'row', gap: S.sm, padding: S.sm,
     backgroundColor: C.card, borderRadius: R.md, borderWidth: 1, borderColor: C.rule, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
   thumb: { width: 84, height: 84, borderRadius: R.sm },
   price: { fontFamily: F.monoBold, fontSize: 17, color: C.ink },

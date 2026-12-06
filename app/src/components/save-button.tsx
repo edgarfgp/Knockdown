@@ -26,7 +26,10 @@ export function SaveButton({ lotId, saved, onChange, tone = 'light' }: {
   };
   const dark = tone === 'dark';
   return (
-    <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={on ? t('Remove from watchlist') : t('Save to watchlist')}
+    <Pressable onPress={toggle} hitSlop={6} accessibilityRole="button"
+      aria-busy={busy} {...({ 'aria-pressed': on } as any)}
+      accessibilityState={{ selected: on, busy }}
+      accessibilityLabel={on ? t('Remove from watchlist') : t('Save to watchlist')}
       style={StyleSheet.flatten([styles.btn, dark ? styles.dark : styles.light, on && (dark ? styles.darkOn : styles.lightOn)])}>
       <T style={StyleSheet.flatten([styles.text, { color: on ? (dark ? C.ink : C.paper) : dark ? C.paper : C.ink }])}>{on ? t('✓ Saved') : t('+ Save')}</T>
     </Pressable>
@@ -34,7 +37,7 @@ export function SaveButton({ lotId, saved, onChange, tone = 'light' }: {
 }
 
 const styles = StyleSheet.create({
-  btn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: R.sm, borderWidth: 1 },
+  btn: { paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, justifyContent: 'center', borderRadius: R.sm, borderWidth: 1 },
   light: { backgroundColor: C.paper, borderColor: C.ink },
   lightOn: { backgroundColor: C.ink },
   dark: { backgroundColor: 'transparent', borderColor: C.paperDeep },

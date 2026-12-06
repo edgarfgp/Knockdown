@@ -123,6 +123,7 @@ export default function LotMap({ points, selected, fitKey, borderUrl, colors, mi
       m.on('click', 'clusters', async (e) => {
         const f = e.features?.[0];
         if (!f) return;
+        latest.current.onSelect?.(null);
         const src = m.getSource('lots') as maplibregl.GeoJSONSource;
         const zoom = await src.getClusterExpansionZoom(f.properties.cluster_id);
         m.easeTo({ center: (f.geometry as any).coordinates, zoom: Math.min(zoom + 0.5, 16) });

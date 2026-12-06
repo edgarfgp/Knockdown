@@ -4,8 +4,12 @@ import html
 import logging
 import re
 from datetime import date
+from typing import TYPE_CHECKING
 
-from playwright.async_api import async_playwright, Page, TimeoutError as PWTimeout
+if TYPE_CHECKING:
+    from playwright.async_api import Page
+
+from .sources.common import norm_province
 
 BASE = "https://remates.funcionjudicial.gob.ec/rematesjudiciales-web/pages/public/filtrando0.jsf"
 log = logging.getLogger("knockdown.scrape")
@@ -51,7 +55,8 @@ async def _launch(p, headless=True):
     raise RuntimeError("No Chromium available. Run: playwright install chromium")
 
 
-async def _settle(page: Page, ms=600):
+async def _settle(page: "Page", ms=600):
+    from playwright.async_api import TimeoutError as PWTimeout
     try:
         await page.wait_for_load_state("networkidle", timeout=20000)
     except PWTimeout:
@@ -72,7 +77,7 @@ def parse_rows(page_html: str) -> list[dict]:
         rows.append({
             "code": t[2],
             "auction_date": _date(t[3]),
-            "province": loc[0] if loc else None,
+            "province": norm_province(loc[0]) if loc else None,
             "canton": loc[1] if len(loc) > 1 else None,
             "type": t[5],
             "n_items": int(_num(t[6]) or 1),
@@ -84,18 +89,18 @@ def parse_rows(page_html: str) -> list[dict]:
     return rows
 
 
-async def _province_selector(page: Page) -> str:
+async def _province_selector(page: "Page") -> str:
     return await page.evaluate(
         """() => { const s=[...document.querySelectorAll('select')]
                    .find(x=>[...x.options].some(o=>o.value==='ECU01')); return s ? '#'+s.id : null }""")
 
 
-async def _table_sig(page: Page) -> str:
+async def _table_sig(page: "Page") -> str:
     return await page.evaluate(
         "()=>{const t=document.getElementById('tablaResultados:tb');return t?t.innerText.slice(0,300):''}")
 
 
-async def _wait_change(page: Page, before: str, timeout=25000):
+async def _wait_change(page: "Page", before: str, timeout=25000):
     step = 250
     for _ in range(timeout // step):
         await page.wait_for_timeout(step)
@@ -107,6 +112,7 @@ async def _wait_change(page: Page, before: str, timeout=25000):
 
 async def scrape_listings(provinces: list[str] | None = None, headless=True) -> list[dict]:
     """Return every listed lot across all provinces (or the given ECUxx codes)."""
+    from playwright.async_api import async_playwright, TimeoutError as PWTimeout
     out: dict[str, dict] = {}
     async with async_playwright() as p:
         browser = await _launch(p, headless)
@@ -203,7 +209,8 @@ def split_boilerplate(desc: str | None) -> dict:
     return out
 
 
-async def _open_code_search(page: Page):
+async def _open_code_search(page: "Page"):
+    from playwright.async_api import TimeoutError as PWTimeout
     await page.goto(BASE, wait_until="load", timeout=60000)
     await page.wait_for_function(
         "typeof RichFaces!=='undefined' && (!!document.getElementById('codigoIcon')"
@@ -292,6 +299,7 @@ async def _detail_worker(browser, codes: asyncio.Queue, results: dict, delay: fl
 
 
 async def scrape_details(codes: list[str], concurrency=3, delay=0.5, headless=True, photos=True) -> dict:
+    from playwright.async_api import async_playwright
     q: asyncio.Queue = asyncio.Queue()
     for c in codes:
         q.put_nowait(c)

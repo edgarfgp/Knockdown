@@ -4,8 +4,6 @@ import json
 import logging
 import re
 
-from playwright.async_api import async_playwright
-
 from ..scrape import _launch
 from .common import dmy, field, money, norm_canton, norm_province, settle, text
 
@@ -59,20 +57,44 @@ def _gallery(page_html: str) -> str | None:
     return json.dumps([f"{BASE}/cfn-application-portal-remate-web/imagen?cod_emp={e}&image_id={i}&thumb=0&pfdrid_c=true" for e, i in ids])
 
 
+_TYPE_PATTERNS = (
+    (r"\bDEPARTAMENTO\b", "Departamento"),
+    (r"\bCASA\b", "Casa"),
+    (r"\bVILLA\b", "Casa"),
+    (r"\bLOCAL(?:ES)?\b", "Local Comercial"),
+    (r"\bOFICINA\b", "Oficina"),
+    (r"\bBODEGA\b", "Bodega"),
+    (r"\bGALP[OÓ]N\b", "Galpón"),
+    (r"\bEDIFICIO\b", "Edificio"),
+    (r"\bHACIENDA\b", "Hacienda"),
+    (r"\bCAMARONERA\b", "Camaronera"),
+    (r"\bHOTEL\b", "Hotel"),
+    (r"\bFINCA\b", "Finca"),
+    (r"\bTERRENO\b", "Terreno"),
+    (r"\bLOTE\b", "Terreno"),
+    (r"\bSOLAR\b", "Terreno"),
+    (r"\bVEH[IÍ]CUL", "Vehículo"),
+    (r"\bBUS(?:ES)?\b", "Vehículo"),
+)
+
+
 def guess_type(desc: str | None, kind: str | None) -> str:
     d = (desc or "").upper()
-    for k, v in (("DEPARTAMENTO", "Departamento"), ("CASA", "Casa"), ("VILLA", "Casa"), ("LOCAL", "Local Comercial"),
-                 ("OFICINA", "Oficina"), ("BODEGA", "Bodega"), ("GALP", "Galpón"), ("EDIFICIO", "Edificio"),
-                 ("HACIENDA", "Hacienda"), ("CAMARONERA", "Camaronera"), ("HOTEL", "Hotel"), ("FINCA", "Finca"),
-                 ("TERRENO", "Terreno"), ("LOTE", "Terreno"), ("SOLAR", "Terreno"), ("VEH", "Vehículo"), ("BUS", "Vehículo")):
-        if k in d:
+    for pat, v in _TYPE_PATTERNS:
+        if re.search(pat, d):
             return v
     return (kind or "Inmueble").title()
 
 
+def _norm_code(code: str) -> str:
+    """Normalize stray spaces around dashes and round suffixes ('-2S R' -> '-2SR', '- 3S' -> '-3S')."""
+    c = re.sub(r"\s*-\s*", "-", " ".join(code.split()))
+    return re.sub(r"-(\d)\s*S\s*(R\b)?", lambda m: f"-{m.group(1)}S{m.group(2) or ''}", c)
+
+
 def _round(code: str) -> str | None:
     """CFN-B.P.-GRCO-2023-0076-02-1SR-CS -> 'Primer Señalamiento' (1S / 2S / 3S in the code)."""
-    m = re.search(r"-(\d)S", code)
+    m = re.search(r"-\s*(\d)\s*S", code)
     return {"1": "Primer Señalamiento", "2": "Segundo Señalamiento", "3": "Tercer Señalamiento"}.get(m.group(1)) if m else None
 
 
@@ -105,6 +127,7 @@ async def _goto_page(page, n: int):
 
 
 async def scrape(headless=True, details=True) -> list[dict]:
+    from playwright.async_api import async_playwright
     lots: dict[str, dict] = {}
     async with async_playwright() as p:
         browser = await _launch(p, headless)
@@ -159,13 +182,14 @@ async def scrape(headless=True, details=True) -> list[dict]:
 
     out = []
     for l in lots.values():
+        code = _norm_code(l["code"])
         out.append({
-            "source": "cfn", "code": l["code"], "institution": l.get("institution"),
+            "source": "cfn", "code": code, "institution": l.get("institution"),
             "type": guess_type(l.get("description"), l.get("kind")), "province": l["province"],
             "canton": l.get("canton"), "parish": l.get("parish"), "auction_date": l["auction_date"],
             "doc_deadline": l.get("doc_deadline"), "visit_date": l.get("visit_date"),
             "hearing_date": l.get("hearing_date"), "appraisal": l["appraisal"], "base_value": l["appraisal"],
-            "base_pct": 100, "round": _round(l["code"]), "description": l.get("description"), "photo_url": l.get("photo_url"),
+            "base_pct": 100, "round": _round(code), "description": l.get("description"), "photo_url": l.get("photo_url"),
             "bids_end": l.get("bids_end"), "instalments_ok": l.get("instalments_ok"), "source_url": URL,
             "gallery": l.get("gallery"),
         })

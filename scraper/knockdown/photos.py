@@ -13,8 +13,6 @@ import re
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-from PIL import Image, ImageOps
-
 PHOTO_DIR = os.environ.get("KNOCKDOWN_PHOTO_DIR", "photos")
 MAX_SIDE = 800
 QUALITY = 70
@@ -70,6 +68,7 @@ def gallery_done(lot_id: str, _m: dict | None = None) -> bool:
 
 def save(lot_id: str, data: bytes, n: int = 0) -> bool:
     """Resize to fit MAX_SIDE, fix phone EXIF rotation, store as progressive JPEG. False if not an image."""
+    from PIL import Image, ImageOps
     try:
         im = Image.open(io.BytesIO(data))
         im = ImageOps.exif_transpose(im)

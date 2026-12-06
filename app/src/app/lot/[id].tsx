@@ -4,15 +4,15 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { WebNavBar } from '@/components/app-tabs';
 import { LotMiniMap } from '@/components/lot-mini-map';
 import { PhotoGallery } from '@/components/photo-gallery';
 import { SaveButton } from '@/components/save-button';
 import { Button, Card, Chip, Empty, ErrorBox, Eyebrow, Field, Figure, Loading, Row, Rule, Screen, Stamp, T } from '@/components/ui';
 import { C, F, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
-import { calcBid, rentalView } from '@/lib/bid';
+import { calcBid, explainVerdict, rentalView } from '@/lib/bid';
 import { stepTexts } from '@/lib/checklists';
-import { explainVerdict } from '@/lib/bid';
 import { DEFAULT_INVESTOR, type Investor, readInvestor } from '@/lib/investor';
 import { BORDER_LABEL, CASE_SEARCH_URL, caseNumberDashed, compactUsd, daysUntil, FLAG_LABEL, inDays, POSITIVE_LABEL, roundLabel, serverText, shortDate, sourceLabel, title, TYPE_LABEL, typeLabel, usd, vehicleFacts, vehicleName } from '@/lib/format';
 import type { Lot, Market } from '@/lib/types';
@@ -24,14 +24,21 @@ export default function LotScreen() {
   const { width } = useWindowDimensions();
   const wide = width >= 900;
 
-  if (error && /not found/i.test(error.message)) return (
-    <Screen>
+  const shell = (children: React.ReactNode) => (
+    <View style={{ flex: 1, backgroundColor: C.paper }}>
+      {Platform.OS === 'web' && <WebNavBar />}
+      <Screen>{children}</Screen>
+    </View>
+  );
+
+  if (error && /not found/i.test(error.message)) return shell(
+    <>
       <Empty title={t('This lot is no longer listed')} body={t('It has been auctioned, withdrawn or moved past its deadline. If you saved it, it stays in My lots with its last known details.')} />
       <View style={{ alignItems: 'center' }}><Button label={t('Back to the board')} onPress={() => router.replace('/')} /></View>
-    </Screen>
+    </>,
   );
-  if (error) return <Screen><ErrorBox error={error} onRetry={refetch} /></Screen>;
-  if (loading || !data) return <Screen><Loading /></Screen>;
+  if (error) return shell(<ErrorBox error={error} onRetry={refetch} />);
+  if (loading || !data) return shell(<Loading />);
   const { lot, comparables, area_stats, application, market } = data;
   const flags = lot.flags ? lot.flags.split(', ').filter(Boolean) : [];
   const positives = lot.positives ? lot.positives.split(', ').filter(Boolean) : [];
@@ -81,11 +88,12 @@ export default function LotScreen() {
   const competition = <Competition lot={lot} market={market ?? null} />;
   const appraisal = <Appraisal lot={lot} />;
 
-  return (
-    <Screen>
+  return shell(
+    <>
       <Stack.Screen options={{ title: lot.code, headerShown: Platform.OS !== 'web' }} />
       {Platform.OS === 'web' && (
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
+        <Pressable accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start' }}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
           <T style={{ fontFamily: F.bodySemi, color: C.accent }}>← {t('Back to the board')}</T>
         </Pressable>
       )}
@@ -120,12 +128,12 @@ export default function LotScreen() {
           </View>
         </View>
       ) : (
-        // phone: what decides the bid first, the long court text last
+        // phone: price, key dates and action first, long court text last
         <View style={{ gap: S.lg }}>
-          {photos}{numbers}{why}{competition}{plan}{border}<Timeline lot={lot} /><LotMiniMap lot={lot} /><Calculator lot={lot} />{area}{appraisal}
+          {photos}{numbers}<Timeline lot={lot} />{plan}{border}{why}{competition}<LotMiniMap lot={lot} /><Calculator lot={lot} />{area}{appraisal}
         </View>
       )}
-    </Screen>
+    </>,
   );
 }
 
@@ -161,12 +169,12 @@ function Competition({ lot, market }: { lot: Lot; market: Market | null }) {
       <T variant="small">{t('Bids are sealed until the hearing, so nobody can see how many people are interested in a lot beforehand.')}</T>
       {market && market.listed > 0 && (
         <Row wrap gap={S.lg} style={{ alignItems: 'flex-start' }}>
-          <Figure label={t('Already failed a round')} value={`${Math.round((100 * market.repeat) / market.listed)}%`}
+          <Figure style={{ minWidth: 155, flexBasis: 155 }} label={t('Already failed a round')} value={`${Math.round((100 * market.repeat) / market.listed)}%`}
             sub={t('{n} of {m} {kind} listed in {where}', { n: market.repeat, m: market.listed, kind, where })} />
           {market.ready
-            ? <Figure label={t('Came back unsold')} value={`${Math.round((100 * market.unsold) / market.outcomes)}%`}
+            ? <Figure style={{ minWidth: 155, flexBasis: 155 }} label={t('Came back unsold')} value={`${Math.round((100 * market.unsold) / market.outcomes)}%`}
                 sub={t('{n} past hearings in {where}', { n: market.outcomes, where: market.outcome_scope === 'province' ? title(lot.province) : t('Ecuador') })} />
-            : <Figure label={t('Came back unsold')} value="—"
+            : <Figure style={{ minWidth: 155, flexBasis: 155 }} label={t('Came back unsold')} value="—"
                 sub={t('Tracking since {d}: {n} of {m} results so far', { d: shortDate(market.since), n: market.outcomes, m: market.min })} />}
         </Row>
       )}
@@ -190,21 +198,24 @@ function Meta({ label, value }: { label: string; value: string }) {
 /** The court's own text (Spanish), folded to a few lines: it can run to several screens. */
 function Appraisal({ lot }: { lot: Lot }) {
   const [open, setOpen] = useState(false);
-  const text = lot.description || t('No description published.');
+  const raw = lot.description || t('No description published.');
+  // Break inline bullet markers onto clean lines without altering the source text
+  const text = raw.replace(/\s*•\s*/g, '\n• ').replace(/^\n/, '');
   const long = text.length > 420;
+  const formattedCase = caseNumberDashed(lot.case_number) ?? lot.case_number;
   return (
     <Card style={{ gap: S.sm }}>
       <Eyebrow>{t('Appraisal text · from the court, in Spanish')}</Eyebrow>
       <T style={{ color: C.inkSoft }} numberOfLines={long && !open ? 7 : undefined}>{text}</T>
       {long && (
-        <Pressable onPress={() => setOpen(!open)} hitSlop={8}>
+        <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open} accessibilityState={{ expanded: open }} hitSlop={8}>
           <T style={{ fontFamily: F.bodySemi, color: C.accent }}>{open ? t('Show less') : t('Read the full text')}</T>
         </Pressable>
       )}
       <Rule style={{ marginVertical: S.sm }} />
       <Row wrap gap={S.lg}>
         {lot.office && <Meta label={t('Court / office')} value={lot.office} />}
-        {lot.case_number && <Meta label={t('Case')} value={lot.case_number} />}
+        {formattedCase && <Meta label={t('Case')} value={formattedCase} />}
         {lot.instalments_ok != null && <Meta label={t('Instalments')} value={lot.instalments_ok ? t('Accepted') : t('Cash only')} />}
       </Row>
       {lot.source_url && (
@@ -315,6 +326,9 @@ function Calculator({ lot }: { lot: Lot }) {
   }), [lot.base_value, mv, margin, closing, repairs, possession, premium, payment]);
   const rental = r.totalCost && num(rent) ? rentalView(r.totalCost, num(rent)) : null;
 
+  const { width } = useWindowDimensions();
+  const fieldBasis = width < 560 ? '45%' : '29%';
+
   return (
     <Card style={{ gap: S.md }}>
       <Row style={{ justifyContent: 'space-between' }}>
@@ -322,14 +336,12 @@ function Calculator({ lot }: { lot: Lot }) {
         <Stamp verdict={r.verdict} size="sm" />
       </Row>
       <Row wrap gap={S.md}>
-        <Field label={t('Resale value')} prefix="$" value={mv} onChangeText={setMv} keyboardType="numeric" />
-        <Field label={t('Target margin')} suffix="%" value={margin} onChangeText={setMargin} keyboardType="numeric" />
-        <Field label={t('Closing costs')} suffix="%" value={closing} onChangeText={setClosing} keyboardType="numeric" />
-      </Row>
-      <Row wrap gap={S.md}>
-        <Field label={t(lot.type_group === 'vehicle' ? 'Reconditioning' : 'Repairs')} prefix="$" value={repairs} onChangeText={setRepairs} keyboardType="numeric" />
-        <Field label={t('Eviction / holding')} prefix="$" value={possession} onChangeText={setPossession} keyboardType="numeric" />
-        <Field label={t('Premium over min')} suffix="%" value={premium} onChangeText={setPremium} keyboardType="numeric" />
+        <Field containerStyle={{ flexBasis: fieldBasis }} label={t('Resale value')} prefix="$" value={mv} onChangeText={setMv} keyboardType="numeric" />
+        <Field containerStyle={{ flexBasis: fieldBasis }} label={t('Target margin')} suffix="%" value={margin} onChangeText={setMargin} keyboardType="numeric" />
+        <Field containerStyle={{ flexBasis: fieldBasis }} label={t('Closing costs')} suffix="%" value={closing} onChangeText={setClosing} keyboardType="numeric" />
+        <Field containerStyle={{ flexBasis: fieldBasis }} label={t(lot.type_group === 'vehicle' ? 'Reconditioning' : 'Repairs')} prefix="$" value={repairs} onChangeText={setRepairs} keyboardType="numeric" />
+        <Field containerStyle={{ flexBasis: fieldBasis }} label={t('Eviction / holding')} prefix="$" value={possession} onChangeText={setPossession} keyboardType="numeric" />
+        <Field containerStyle={{ flexBasis: fieldBasis }} label={t('Premium over min')} suffix="%" value={premium} onChangeText={setPremium} keyboardType="numeric" />
       </Row>
       <Row gap={6}>
         <Chip label={t('Cash (10%)')} active={payment === 'contado'} onPress={() => setPayment('contado')} />
@@ -373,12 +385,15 @@ function ApplyCard({ lot, application, onChange }: { lot: Lot; application: any;
       </Card>
     );
   }
-  const closed = (lot.doc_deadline && (daysUntil(lot.doc_deadline) ?? 0) < 0) || (daysUntil(lot.auction_date) ?? 0) < 0;
-  if (closed) {
+  const docClosed = !!lot.doc_deadline && (daysUntil(lot.doc_deadline) ?? 0) < 0;
+  const auctionClosed = (daysUntil(lot.auction_date) ?? 0) < 0;
+  if (docClosed || auctionClosed) {
     return (
       <Card style={{ gap: S.sm, borderColor: C.alert }}>
-        <Eyebrow color={C.alert}>{t('Registration closed')}</Eyebrow>
-        <T>{t('The document deadline ({d}) has passed, so you can’t take part in this auction. If it goes unsold it usually comes back in a later round, often at a lower base.', { d: shortDate(lot.doc_deadline) })}</T>
+        <Eyebrow color={C.alert}>{t(auctionClosed ? 'Auction ended' : 'Registration closed')}</Eyebrow>
+        <T>{auctionClosed
+          ? t('The auction date ({d}) has passed. If it went unsold it usually comes back in a later round, often at a lower base.', { d: shortDate(lot.auction_date) })
+          : t('The document deadline ({d}) has passed, so you can’t take part in this auction. If it goes unsold it usually comes back in a later round, often at a lower base.', { d: shortDate(lot.doc_deadline) })}</T>
       </Card>
     );
   }
@@ -386,23 +401,28 @@ function ApplyCard({ lot, application, onChange }: { lot: Lot; application: any;
     setBusy(true);
     try { await api.apply(lot.id, payment, lot.suggested_bid ?? undefined); onChange(); } finally { setBusy(false); }
   };
+  const isPass = lot.verdict === 'PASS';
   return (
-    <Card style={{ gap: S.sm, backgroundColor: C.ink, borderColor: C.ink }}>
-      <Eyebrow color={C.paperDeep}>{t('Going to bid?')}</Eyebrow>
-      <T style={{ color: C.paper }}>{t('Plan a bid to get a step-by-step plan: account, documents, title check, visit, deposit and auction-day bid, with due dates from this lot’s calendar. Just interested? Use Save at the top instead. Nothing is sent to the court or the bank.')}</T>
+    <Card style={{ gap: S.sm, backgroundColor: isPass ? C.card : C.ink, borderColor: isPass ? C.rule : C.ink }}>
+      <Eyebrow color={isPass ? C.inkFaint : C.paperDeep}>{t(isPass ? 'Still want to bid?' : 'Going to bid?')}</Eyebrow>
+      <T style={{ color: isPass ? C.inkSoft : C.paper }}>
+        {t(isPass
+          ? 'This lot is marked Pass with your current numbers, but you can still build a step-by-step bid plan if you value it higher. Nothing is sent to the court or the bank.'
+          : 'Plan a bid to get a step-by-step plan: account, documents, title check, visit, deposit and auction-day bid, with due dates from this lot’s calendar. Just interested? Use Save at the top instead. Nothing is sent to the court or the bank.')}
+      </T>
       {!confirming ? (
         <Row gap={S.sm} wrap>
-          <Button kind="bid" label={t('Plan a bid')} onPress={() => setConfirming(true)} />
+          <Button kind={isPass ? 'ghost' : 'bid'} label={t('Plan a bid')} onPress={() => setConfirming(true)} />
         </Row>
       ) : (
         <View style={{ gap: S.sm }}>
-          <T variant="bodyMed" style={{ color: C.paper }}>
+          <T variant="bodyMed" style={{ color: isPass ? C.ink : C.paper }}>
             {lot.suggested_bid ? t('Start a bid plan with a planned bid of {b}?', { b: usd(lot.suggested_bid) }) : t('Start a bid plan?')}
           </T>
           <Row gap={S.sm} wrap>
             <Button kind="bid" label={t(lot.instalments_ok ? 'Yes, paying cash' : 'Yes, plan it')} loading={busy} onPress={() => track('contado')} />
             {lot.instalments_ok ? <Button kind="bid" label={t('Yes, in instalments')} onPress={() => track('plazo')} /> : null}
-            <Button kind="ghostLight" label={t('Cancel')} onPress={() => setConfirming(false)} />
+            <Button kind={isPass ? 'ghost' : 'ghostLight'} label={t('Cancel')} onPress={() => setConfirming(false)} />
           </Row>
         </View>
       )}
@@ -431,7 +451,7 @@ const styles = StyleSheet.create({
   whyTotal: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.rule, paddingTop: 4, marginTop: 2 },
   head: { flexDirection: 'row', flexWrap: 'wrap', gap: S.lg, borderBottomWidth: 3, borderBottomColor: C.ink, paddingBottom: S.lg },
   src: { backgroundColor: C.ink, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 },
-  srcText: { fontFamily: F.mono, fontSize: 10.5, color: C.paper, letterSpacing: 1, textTransform: 'uppercase' },
+  srcText: { fontFamily: F.mono, fontSize: 11.5, color: C.paper, letterSpacing: 0.8, textTransform: 'uppercase' },
   cols: { flexDirection: 'row', gap: S.lg, alignItems: 'flex-start' },
   photo: { height: 300, borderRadius: R.lg, overflow: 'hidden', backgroundColor: C.paperDeep },
   tl: { paddingHorizontal: S.md, paddingVertical: 4, gap: 2, minWidth: 130, flexGrow: 1 },

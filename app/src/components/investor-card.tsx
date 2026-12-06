@@ -55,20 +55,22 @@ export function InvestorCard() {
   };
 
   return (
-    <Card style={{ gap: S.md, maxWidth: 640 }}>
+    <Card style={{ gap: S.md }}>
       <Eyebrow>{t('Your numbers')}</Eyebrow>
       <T variant="small">
         {t('Max bid = resale value × (1 − margin) − repairs − eviction costs, then less closing costs. A lot is worth bidding when its minimum bid plus a normal winning premium fits under that. Change these and every lot on the board is re-checked.')}
       </T>
-      <Row wrap gap={S.md}>
-        <Field label={t('Target margin')} suffix="%" value={f.margin} onChangeText={set('margin')} keyboardType="numeric" />
-        <Field label={t('Extra for risky lots')} suffix="%" value={f.risky_add} onChangeText={set('risky_add')} keyboardType="numeric" />
-        <Field label={t('Closing costs')} suffix="%" value={f.closing} onChangeText={set('closing')} keyboardType="numeric" />
-        <Field label={t('Vehicle closing')} suffix="%" value={f.vehicle_closing} onChangeText={set('vehicle_closing')} keyboardType="numeric" />
+      <Row gap={S.md} wrap>
+        <Field containerStyle={{ flexBasis: '45%' }} label={t('Target margin')} suffix="%" value={f.margin} onChangeText={set('margin')} keyboardType="numeric" />
+        <Field containerStyle={{ flexBasis: '45%' }} label={t('Extra for risky lots')} suffix="%" value={f.risky_add} onChangeText={set('risky_add')} keyboardType="numeric" />
       </Row>
-      <Row wrap gap={S.md}>
-        <Field label={t('Max price per lot')} prefix="$" value={f.max_price} onChangeText={set('max_price')} keyboardType="numeric" placeholder={t('No limit')} />
-        <Field label={t('Total budget')} prefix="$" value={f.budget} onChangeText={set('budget')} keyboardType="numeric" placeholder={t('No limit')} />
+      <Row gap={S.md} wrap>
+        <Field containerStyle={{ flexBasis: '45%' }} label={t('Closing costs')} suffix="%" value={f.closing} onChangeText={set('closing')} keyboardType="numeric" />
+        <Field containerStyle={{ flexBasis: '45%' }} label={t('Vehicle closing')} suffix="%" value={f.vehicle_closing} onChangeText={set('vehicle_closing')} keyboardType="numeric" />
+      </Row>
+      <Row gap={S.md} wrap>
+        <Field containerStyle={{ flexBasis: '45%' }} label={t('Max price per lot')} prefix="$" value={f.max_price} onChangeText={set('max_price')} keyboardType="numeric" placeholder={t('No limit')} />
+        <Field containerStyle={{ flexBasis: '45%' }} label={t('Total budget')} prefix="$" value={f.budget} onChangeText={set('budget')} keyboardType="numeric" placeholder={t('No limit')} />
       </Row>
       <T variant="small">
         {t('Risky lots are ones with shared ownership, squatters or legal disputes. Vehicles also carry a reconditioning reserve that grows with age and mileage (1% under 5 years up to 10% over 15, plus 4 to 8% above 200,000 km). Max price hides lots whose minimum bid is above it. Total budget is checked against your planned bids in My lots')}{f.budget ? ` (${usd(n(f.budget))})` : ''}.

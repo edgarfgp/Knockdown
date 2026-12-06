@@ -247,7 +247,7 @@ export const staticBackend = {
     const { lots } = await snapshot();
     const today = todayEc();
     const m = new Map<string, number>();
-    lots.filter((l) => l.province === province && l.auction_date >= today).forEach((l) => m.set(l.canton ?? '', (m.get(l.canton ?? '') ?? 0) + 1));
+    lots.filter((l) => l.province === province && open(l, today)).forEach((l) => m.set(l.canton ?? '', (m.get(l.canton ?? '') ?? 0) + 1));
     return [...m.entries()].map(([canton, n]) => ({ canton, n })).sort((a, b) => a.canton.localeCompare(b.canton));
   },
 

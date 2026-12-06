@@ -3,6 +3,10 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { C } from '@/constants/theme';
 import { t } from '@/lib/i18n';
 
+export function WebNavBar() {
+  return null;
+}
+
 export default function AppTabs() {
   return (
     <NativeTabs backgroundColor={C.paper} indicatorColor={C.paperDeep} labelStyle={{ selected: { color: C.ink } }} tintColor={C.ink}>

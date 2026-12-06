@@ -250,4 +250,23 @@ export const ES: Record<string, string> = {
   'Value is an estimate ({b}). If you think it is worth more, try it in the calculator below. Your margin and costs are in Settings.':
     'El valor es una estimación ({b}). Si crees que vale más, pruébalo en la calculadora de abajo. Tu margen y costos están en Ajustes.',
   'minimum is above your max bid': 'la mínima supera tu oferta máxima',
+  'Auction ended': 'Remate finalizado',
+  'The auction date ({d}) has passed. If it went unsold it usually comes back in a later round, often at a lower base.':
+    'Ya pasó la fecha del remate ({d}). Si quedó desierto suele volver en un señalamiento posterior, a menudo con una base menor.',
+  'Check the API address and token in Settings.': 'Revisa la dirección de la API y el token en Ajustes.',
+  'Exported {n} bids.': 'Se exportaron {n} ofertas.',
+  'Done': 'Listo',
+  'Place, code, address…': 'Lugar, código, dirección…',
+  'Eligibility and quality': 'Elegibilidad y calidad',
+  'Show {n} lots': 'Ver {n} lotes',
+  'Real estate': 'Inmuebles',
+  'real estate': 'inmuebles',
+  'foreigner can buy': 'extranjero puede comprar',
+  'size known': 'con superficie',
+  '{n} upcoming lots, updated {d}.': '{n} lotes próximos, actualizado el {d}.',
+  'Still want to bid?': '¿Igual quieres ofertar?',
+  'This lot is marked Pass with your current numbers, but you can still build a step-by-step bid plan if you value it higher. Nothing is sent to the court or the bank.':
+    'Este lote aparece como Descartar con tus números actuales, pero igual puedes crear un plan paso a paso si lo valoras más alto. No se envía nada al juzgado ni al banco.',
+  'Open any lot and tap Plan a bid to get its step-by-step plan with due dates. Nothing is sent to the court or the bank.':
+    'Abre cualquier lote y toca Planificar oferta para obtener su plan paso a paso con fechas. No se envía nada al juzgado ni al banco.',
 };

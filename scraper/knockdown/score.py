@@ -2,6 +2,7 @@
 from statistics import median
 
 from . import history, vehicles
+from .sources.common import type_group
 
 BUILT_TYPES = {"casa", "departamento", "edificio", "local comercial", "local", "oficina", "bodega", "galpón"}
 TYPE_PTS = [("derechos", 3), ("casa", 15), ("departamento", 15), ("edificio", 14), ("local", 14), ("oficina", 13),
@@ -11,18 +12,7 @@ FLAG_PENALTY = {"fractional_rights": 15, "invasion": 15, "legal_issues": 12, "oc
 
 
 def group(t: str | None) -> str:
-    t = (t or "").lower()
-    if "derechos" in t:
-        return "derechos"
-    if any(k in t for k in ("casa", "departamento", "edificio", "local", "oficina", "bodega")):
-        return "built"
-    if any(k in t for k in ("terreno", "lote", "solar")):
-        return "land"
-    if any(k in t for k in ("finca", "hacienda", "rural", "quinta")):
-        return "rural"
-    if any(k in t for k in ("terrestre", "moto", "vehículo", "vehiculo")):
-        return "vehicle"
-    return "other"
+    return type_group(t)
 
 
 def lot_group(lot) -> str:

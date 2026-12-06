@@ -24,6 +24,7 @@ def write_csv(lots, path):
 
 def write_html(lots, path, title):
     data = json.dumps([flatten(l) for l in lots], ensure_ascii=False, default=str)
+    data = data.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     page = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>
 <style>
@@ -51,7 +52,8 @@ const C=[["score","Score"],["verdict","Verdict"],["suggested_bid","Bid $"],["max
 ["type","Type"],["round","Round"],["appraisal","Appraisal $"],["base_value","Base $"],["base_pct","%"],
 ["land_m2","Land m²"],["built_m2","Built m²"],["ppm2","$/m²"],["peer_median_ppm2","Peer $/m²"],["summary","Notes"]];
 let sk="score",sd=-1;const $=i=>document.getElementById(i);
-const fmt=v=>v==null||v===""?"":typeof v==="number"?v.toLocaleString("en-US",{{maximumFractionDigits:0}}):v;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}}[c]));
+const fmt=v=>v==null||v===""?"":typeof v==="number"?v.toLocaleString("en-US",{{maximumFractionDigits:0}}):esc(v);
 [...new Set(D.map(r=>r.province))].sort().forEach(p=>$("prov").add(new Option(p,p)));
 [...new Set(D.map(r=>r.type))].sort().forEach(p=>$("grp").add(new Option(p,p)));
 $("h").innerHTML=C.map(c=>`<th data-k="${{c[0]}}">${{c[1]}}</th>`).join("");
@@ -63,7 +65,7 @@ let R=D.filter(r=>(!p||r.province===p)&&(!g||r.type===g)&&(!m||r.base_value<=m)&
 R.sort((a,b)=>{{const x=a[sk],y=b[sk];return (x==null)-(y==null)||(x>y?1:x<y?-1:0)*sd}});
 $("cnt").textContent=R.length+" lots";
 $("b").innerHTML=R.map(r=>"<tr>"+C.map(([k])=>{{const v=r[k];
-if(k==="summary")return `<td class="sum">${{v||""}}${{r.why?`<div class="why">+ ${{r.why}}</div>`:""}}${{r.flags?`<div class="flag">! ${{r.flags}}</div>`:""}}</td>`;
+if(k==="summary")return `<td class="sum">${{esc(v||"")}}${{r.why?`<div class="why">+ ${{esc(r.why)}}</div>`:""}}${{r.flags?`<div class="flag">! ${{esc(r.flags)}}</div>`:""}}</td>`;
 return `<td class="${{typeof v==="number"?"n":""}} ${{k==="score"?"s":""}}">${{fmt(v)}}</td>`}}).join("")+"</tr>").join("")}}
 draw();
 </script></body></html>"""

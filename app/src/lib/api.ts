@@ -63,11 +63,7 @@ const remote = {
   },
   cantons: (province: string) => req<{ canton: string; n: number }[]>(`/cantons?province=${encodeURIComponent(province)}`),
   places: () => req<Place[]>('/places'),
-  mapLots: async (f: Filters) => {
-    const r = await remote.lots({ ...f, limit: 5000 } as any);
-    const fixed = r.items.filter((l) => l.type_group !== 'vehicle');
-    return { total: fixed.length, items: fixed.filter((l) => l.lat != null) };
-  },
+  mapLots: (f: Filters) => req<{ total: number; items: Lot[] }>(`/map-lots?${toQuery(f)}`),
   watchlist: () => req<WatchEntry[]>('/watchlist'),
   watch: (lot_id: string) => req<void>('/watchlist', { method: 'POST', body: JSON.stringify({ lot_id }) }),
   unwatch: (lot_id: string) => req<void>(`/watchlist/${encodeURIComponent(lot_id)}`, { method: 'DELETE' }),

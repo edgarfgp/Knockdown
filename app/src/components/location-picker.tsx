@@ -1,5 +1,5 @@
 import { ReactNode, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { C, F, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
@@ -17,6 +17,7 @@ export function SearchBox({ q, onQ, province, canton, onPlace, right }: {
   q: string; onQ: (q: string) => void; province?: string; canton?: string;
   onPlace: (province?: string, canton?: string) => void; right?: ReactNode;
 }) {
+  const { width } = useWindowDimensions();
   const places = useApi(() => api.places(), 'places');
   const [focused, setFocused] = useState(false);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -40,18 +41,22 @@ export function SearchBox({ q, onQ, province, canton, onPlace, right }: {
   return (
     <View style={{ gap: S.sm }}>
       <Row gap={S.sm}>
-        <TextInput value={q} onChangeText={onQ} placeholder={t('Search a place, code, address…')} placeholderTextColor={C.inkFaint}
+        <TextInput value={q} onChangeText={onQ}
+          placeholder={width < 460 ? t('Place, code, address…') : t('Search a place, code, address…')}
+          accessibilityLabel={t('Search a place, code, address…')}
+          placeholderTextColor={C.inkFaint}
           onFocus={() => { if (blurTimer.current) clearTimeout(blurTimer.current); setFocused(true); }}
           onBlur={() => { blurTimer.current = setTimeout(() => setFocused(false), 200); }}
           onSubmitEditing={() => { const h = hits[0]; if (h && fold(h.canton ?? h.province) === fold(q.trim())) pick(h.province, h.canton ?? undefined); }}
-          style={styles.input} autoCorrect={false} returnKeyType="search" />
+          style={[styles.input, focused && styles.inputFocus]} autoCorrect={false} returnKeyType="search" />
         {right}
       </Row>
 
       {focused && hits.length > 0 && (
         <View style={styles.list}>
           {hits.map((h) => (
-            <Pressable key={`${h.province}|${h.canton ?? ''}`} onPress={() => pick(h.province, h.canton ?? undefined)}
+            <Pressable key={`${h.province}|${h.canton ?? ''}`} accessibilityRole="button"
+              onPress={() => pick(h.province, h.canton ?? undefined)}
               style={({ hovered }: any) => StyleSheet.flatten([styles.hit, hovered && { backgroundColor: C.paperDeep }])}>
               <View style={{ flex: 1 }}>
                 <T variant="bodyMed">{title(h.canton ?? h.province)}</T>
@@ -71,7 +76,7 @@ export function SearchBox({ q, onQ, province, canton, onPlace, right }: {
 
       {province && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>
-          <Pressable onPress={() => pick(undefined, undefined)} style={styles.current} accessibilityLabel={t('Clear location')}>
+          <Pressable onPress={() => pick(undefined, undefined)} accessibilityRole="button" style={styles.current} accessibilityLabel={t('Clear location')}>
             <T style={styles.currentText}>{canton ? `${title(canton)}, ${title(province)}` : title(province)} · {t('{n} upcoming', { n })}  ✕</T>
           </Pressable>
           {cantons.length > 1 && <Chip label={t('All of {p}', { p: title(province) })} active={!canton} onPress={() => onPlace(province, undefined)} />}
@@ -85,8 +90,9 @@ export function SearchBox({ q, onQ, province, canton, onPlace, right }: {
 const styles = StyleSheet.create({
   current: { flexDirection: 'row', backgroundColor: C.ink, paddingHorizontal: 12, paddingVertical: 6, borderRadius: R.sm },
   currentText: { fontFamily: F.bodySemi, fontSize: 14, color: C.paper },
-  input: { flex: 1, minWidth: 0, fontFamily: F.body, fontSize: 16, color: C.ink, borderWidth: 1, borderColor: C.rule, borderRadius: R.sm, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: C.paper, outlineStyle: 'none' } as any,
-  list: { borderWidth: 1, borderColor: C.rule, borderRadius: R.sm, overflow: 'hidden' },
-  hit: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.rule, backgroundColor: C.paper },
+  input: { flex: 1, minWidth: 0, fontFamily: F.body, fontSize: 16, color: C.ink, borderWidth: 1.5, borderColor: C.rule, borderRadius: R.md, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: C.card, outlineStyle: 'none' } as any,
+  inputFocus: { borderColor: C.accent },
+  list: { borderWidth: 1, borderColor: C.rule, borderRadius: R.md, overflow: 'hidden', backgroundColor: C.card },
+  hit: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.rule, backgroundColor: C.card },
   count: { fontFamily: F.monoBold, fontSize: 14, color: C.inkSoft },
 });
