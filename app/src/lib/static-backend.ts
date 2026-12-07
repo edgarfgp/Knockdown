@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
 import { buildChecklist } from './checklists';
-import { readInvestor, rescore, writeInvestor } from './investor';
+import { type Investor, readInvestor, rescore, writeInvestor } from './investor';
 import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Market, Place, Scenario, WatchEntry } from './types';
 
 export const DATA_URL = Platform.OS === 'web'
@@ -62,7 +62,7 @@ const fold = (s: string | null | undefined) => (s ?? '').normalize('NFD').replac
 type Meta = { updated_at: string; previous_updated_at?: string | null; lots: number };
 type HistoryGroup = { type_group: string; province: string | null; listed: number; repeat: number; unsold: number; not_back: number; outcomes: number };
 type History = { since: string | null; min_outcomes: number; groups: HistoryGroup[] };
-let cache: Promise<{ lots: Lot[]; meta: Meta | null; history: History | null; inv?: import('./investor').Investor }> | null = null;
+let cache: Promise<{ lots: Lot[]; meta: Meta | null; history: History | null; inv: Investor }> | null = null;
 function snapshot() {
   if (!cache) {
     cache = (async () => {
@@ -72,7 +72,6 @@ function snapshot() {
         fetch(`${DATA_URL}/history.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
       const inv = await readInvestor();
-      maxPrice = inv.max_price;
       // "new" = first seen in the latest refresh (or, before meta kept the previous time, in the 20 h before it)
       const since = meta?.previous_updated_at ?? (meta ? new Date(Date.parse(meta.updated_at) - 20 * 3600e3).toISOString() : null);
       const isNew = (l: Lot) => !!since && !!l.first_seen && Date.parse(l.first_seen) > Date.parse(since);
@@ -85,9 +84,9 @@ export const reloadSnapshot = () => { cache = null; };
 
 /** How many open lots your max price hides. */
 export async function hiddenByBudget() {
-  const { lots } = await snapshot();
+  const { lots, inv } = await snapshot();
   const today = todayEc();
-  return maxPrice == null ? 0 : lots.filter((l) => open(l, today) && (l.base_value ?? 0) > maxPrice!).length;
+  return inv.max_price == null ? 0 : lots.filter((l) => open(l, today) && (l.base_value ?? 0) > inv.max_price!).length;
 }
 
 const todayEc = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
@@ -108,9 +107,7 @@ function marketFor(h: History | null, lot: Lot): Market | null {
     since: h.since, ready: o.outcomes >= h.min_outcomes, min: h.min_outcomes };
 }
 
-let maxPrice: number | null = null;  // from your investor settings, set when the snapshot loads
-
-function matches(l: Lot, f: Filters, today: string) {
+function matches(l: Lot, f: Filters, today: string, maxPrice: number | null) {
   if (!open(l, today)) return false;
   if (maxPrice != null && (l.base_value ?? 0) > maxPrice) return false;
   if (f.q) {
@@ -157,7 +154,7 @@ async function withApps(lots: Lot[]) {
   });
 }
 
-function countFor(lots: Lot[], f: Filters, today: string) { return lots.filter((l) => matches(l, f, today)).length; }
+function countFor(lots: Lot[], f: Filters, today: string, maxPrice: number | null) { return lots.filter((l) => matches(l, f, today, maxPrice)).length; }
 
 const uid = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
@@ -165,18 +162,18 @@ export const staticBackend = {
   health: async () => ({ ok: true }),
 
   async lots(f: Filters & { sort?: string; limit?: number; offset?: number }) {
-    const { lots } = await snapshot();
+    const { lots, inv } = await snapshot();
     const today = todayEc();
-    const all = lots.filter((l) => matches(l, f, today)).sort(SORTS[f.sort ?? 'score'] ?? SORTS.score);
+    const all = lots.filter((l) => matches(l, f, today, inv.max_price)).sort(SORTS[f.sort ?? 'score'] ?? SORTS.score);
     const off = f.offset ?? 0;
     return { total: all.length, items: await withApps(all.slice(off, off + (f.limit ?? 50))) };
   },
 
   /** Every matching lot, unpaged, for the map. */
   async mapLots(f: Filters) {
-    const { lots } = await snapshot();
+    const { lots, inv } = await snapshot();
     const today = todayEc();
-    const all = lots.filter((l) => matches(l, f, today));
+    const all = lots.filter((l) => matches(l, f, today, inv.max_price));
     return { total: all.filter((l) => l.type_group !== 'vehicle').length, items: all.filter((l) => l.lat != null && l.type_group !== 'vehicle') };
   },
 
@@ -211,12 +208,12 @@ export const staticBackend = {
 
   /** Chip counts that respect the other active filters: how many lots each source / type would show. */
   async counts(f: Filters) {
-    const { lots } = await snapshot();
+    const { lots, inv } = await snapshot();
     const today = todayEc();
     const tally = <K extends string>(skip: Partial<Filters>, key: (l: Lot) => K) => {
       const g = { ...f, ...skip };
       const m = new Map<K, number>();
-      lots.forEach((l) => { if (matches(l, g, today)) m.set(key(l), (m.get(key(l)) ?? 0) + 1); });
+      lots.forEach((l) => { if (matches(l, g, today, inv.max_price)) m.set(key(l), (m.get(key(l)) ?? 0) + 1); });
       return m;
     };
     return {
@@ -226,9 +223,9 @@ export const staticBackend = {
   },
 
   async facets(): Promise<Facets> {
-    const { lots, meta } = await snapshot();
+    const { lots, meta, inv } = await snapshot();
     const today = todayEc();
-    const live = lots.filter((l) => open(l, today) && (maxPrice == null || (l.base_value ?? 0) <= maxPrice));  // same set the board can show
+    const live = lots.filter((l) => open(l, today) && (inv.max_price == null || (l.base_value ?? 0) <= inv.max_price));  // same set the board can show
     const group = (key: (l: Lot) => string) => {
       const m = new Map<string, { l: Lot; n: number }>();
       live.forEach((l) => { const k = key(l); const e = m.get(k); if (e) e.n++; else m.set(k, { l, n: 1 }); });
@@ -296,10 +293,10 @@ export const staticBackend = {
   },
 
   async scenarios(): Promise<Scenario[]> {
-    const { lots } = await snapshot();
+    const { lots, inv } = await snapshot();
     const today = todayEc();
     const custom = await read<Omit<Scenario, 'count'>[]>(KEYS.scenarios, []);
-    return [...DEFAULT_SCENARIOS, ...custom].map((s) => ({ ...s, count: countFor(lots, s.filters, today) }));
+    return [...DEFAULT_SCENARIOS, ...custom].map((s) => ({ ...s, count: countFor(lots, s.filters, today, inv.max_price) }));
   },
   async createScenario(s: { name: string; description?: string; filters: Filters; sort: string }) {
     const custom = await read<Omit<Scenario, 'count'>[]>(KEYS.scenarios, []);
@@ -365,6 +362,16 @@ export const staticBackend = {
   async saveProfile(p: Partial<BuyerProfile>) {
     const next = { ...(await this.profile()), ...p };
     await write(KEYS.profile, next);
+    return next;
+  },
+  async investor(): Promise<Investor & { hidden_by_budget: number }> {
+    const inv = await readInvestor();
+    const hidden = await hiddenByBudget().catch(() => 0);
+    return { ...inv, hidden_by_budget: hidden };
+  },
+  async saveInvestor(p: Partial<Investor>): Promise<Investor> {
+    const next = await writeInvestor(p);
+    reloadSnapshot();
     return next;
   },
 };

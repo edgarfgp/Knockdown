@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS analysis (
   deposit_instalments REAL, market_value_est REAL, market_basis TEXT, est_total_cost REAL, est_profit REAL,
   ppm2 REAL, peer_median_ppm2 REAL, peer_value REAL, land_m2 REAL, built_m2 REAL, flags TEXT, positives TEXT,
   why TEXT, summary TEXT, needs_lawyer INTEGER, times_listed INTEGER, border_zone TEXT,
-  repairs REAL, possession_cost REAL, premium_pct REAL, computed_at TEXT
+  repairs REAL, possession_cost REAL, premium_pct REAL, year INTEGER, km INTEGER, make TEXT, model TEXT, computed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_analysis_score ON analysis(score);
 

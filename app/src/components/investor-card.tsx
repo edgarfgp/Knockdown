@@ -1,58 +1,60 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { C, S } from '@/constants/theme';
-import { api, invalidateAll } from '@/lib/api';
+import { api, invalidateAll, useApi } from '@/lib/api';
+import { DEFAULT_INVESTOR, type Investor } from '@/lib/bid';
 import { usd } from '@/lib/format';
-import { DEFAULT_INVESTOR, type Investor, readInvestor, writeInvestor } from '@/lib/investor';
-import { hiddenByBudget, reloadSnapshot } from '@/lib/static-backend';
-
-import { Button, Card, Eyebrow, Field, Row, T } from './ui';
 import { t } from '@/lib/i18n';
 
-const n = (s: string, fallback = 0) => { const t = s.replace(/[^\d.]/g, ''); const v = Number(t); return t && Number.isFinite(v) ? v : fallback; };
+import { Button, Card, Eyebrow, Field, Row, T } from './ui';
+
+const n = (s: string, fallback = 0) => { const v = s.replace(/[^\d.]/g, ''); const num = Number(v); return v && Number.isFinite(num) ? num : fallback; };
 const opt = (s: string) => (s.trim() ? n(s) || null : null);
+const toForm = (i: Investor): Record<keyof Investor, string> => ({
+  margin: String(i.margin), risky_add: String(i.risky_add), closing: String(i.closing), vehicle_closing: String(i.vehicle_closing),
+  max_price: i.max_price ? String(i.max_price) : '', budget: i.budget ? String(i.budget) : '',
+});
 
-/** Your margin, costs and budget. Saving re-runs every lot's max bid and BID/PASS verdict on this device. */
+/** Your margin, costs and budget. Saving re-runs every lot's max bid and BID/PASS verdict. */
 export function InvestorCard() {
-  const [f, setF] = useState<Record<keyof Investor, string> | null>(null);
+  const inv = useApi(() => api.investor(), 'investor');
+  const bid = useApi(() => api.lots({ verdict: 'BID', limit: 0 }), 'investor-bid-count');
+  const [draft, setDraft] = useState<Record<keyof Investor, string> | null>(null);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
-  const summarise = async () => {
-    const [bid, hidden] = await Promise.all([api.lots({ verdict: 'BID', limit: 0 }), hiddenByBudget()]);
-    setMsg(t('{n} lots worth bidding with these numbers', { n: bid.total }) + (hidden ? t('; {n} above your max price are hidden', { n: hidden }) : '') + '.');
-  };
-
-  // loading saved settings from storage (external state)
-  useEffect(() => {
-    readInvestor().then((i) => setF({
-      margin: String(i.margin), risky_add: String(i.risky_add), closing: String(i.closing), vehicle_closing: String(i.vehicle_closing),
-      max_price: i.max_price ? String(i.max_price) : '', budget: i.budget ? String(i.budget) : '',
-    }));
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    summarise();
-  }, []);
-
+  const f = draft ?? (inv.data ? toForm(inv.data) : null);
   if (!f) return null;
-  const set = (k: keyof Investor) => (v: string) => setF({ ...f, [k]: v });
+
+  const set = (k: keyof Investor) => (v: string) => { setErr(null); setDraft({ ...f, [k]: v }); };
   const save = async (values = f) => {
     setBusy(true);
+    setErr(null);
     try {
-      await writeInvestor({
+      const saved = await api.saveInvestor({
         // an emptied field means "back to the default", not 0%
         margin: n(values.margin, DEFAULT_INVESTOR.margin), risky_add: n(values.risky_add, DEFAULT_INVESTOR.risky_add), closing: n(values.closing, DEFAULT_INVESTOR.closing),
         vehicle_closing: n(values.vehicle_closing, DEFAULT_INVESTOR.vehicle_closing),
         max_price: opt(values.max_price), budget: opt(values.budget),
       });
-      reloadSnapshot(); invalidateAll();
-      await summarise();
+      inv.setData((cur) => ({ ...saved, hidden_by_budget: cur?.hidden_by_budget ?? 0 }));
+      setDraft(null);
+      invalidateAll();
+    } catch (e) {
+      setErr(`${t('Failed')}: ${(e as Error).message}`);
     } finally { setBusy(false); }
   };
   const reset = () => {
-    const d = { margin: String(DEFAULT_INVESTOR.margin), risky_add: String(DEFAULT_INVESTOR.risky_add), closing: String(DEFAULT_INVESTOR.closing), vehicle_closing: String(DEFAULT_INVESTOR.vehicle_closing), max_price: '', budget: '' };
-    setF(d); save(d);
+    const d = toForm(DEFAULT_INVESTOR);
+    setDraft(d);
+    save(d);
   };
+
+  const hidden = inv.data?.hidden_by_budget ?? 0;
+  const msg = bid.data
+    ? t('{n} lots worth bidding with these numbers', { n: bid.data.total }) + (hidden ? t('; {n} above your max price are hidden', { n: hidden }) : '') + '.'
+    : null;
 
   return (
     <Card style={{ gap: S.md }}>
@@ -79,6 +81,7 @@ export function InvestorCard() {
         <Button label={t('Save and re-check lots')} onPress={() => save()} loading={busy} />
         <Button kind="ghost" label={t('Reset to defaults')} onPress={reset} />
       </Row>
+      {err && <View><T style={{ color: C.alert }}>{err}</T></View>}
       {msg && <View><T style={{ color: C.bid }}>{msg}</T></View>}
     </Card>
   );

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import type { Investor } from './bid';
 import { reloadSnapshot, staticBackend } from './static-backend';
 import { storage } from './storage';
 import type { Application, BuyerProfile, Facets, Filters, Lot, LotDetail, Place, Scenario, WatchEntry } from './types';
@@ -57,9 +58,9 @@ const remote = {
     req<{ total: number; items: Lot[] }>(`/lots?${toQuery(f)}`),
   lot: (id: string) => req<LotDetail>(`/lots/${encodeURIComponent(id)}`),
   facets: () => req<Facets>('/facets'),
-  counts: async (_f: Filters) => {  // the API has no filtered counts yet: fall back to totals
-    const x = await remote.facets();
-    return { sources: new Map(x.sources.map((s) => [`${s.source}|${s.institution ?? ''}`, s.n])), types: new Map(x.types.map((s) => [s.type_group, s.n])) };
+  counts: async (f: Filters) => {
+    const r = await req<{ sources: Record<string, number>; types: Record<string, number> }>(`/counts?${toQuery(f)}`);
+    return { sources: new Map(Object.entries(r.sources)), types: new Map(Object.entries(r.types)) };
   },
   cantons: (province: string) => req<{ canton: string; n: number }[]>(`/cantons?province=${encodeURIComponent(province)}`),
   places: () => req<Place[]>('/places'),
@@ -79,6 +80,8 @@ const remote = {
   deleteApplication: (id: string) => req<void>(`/applications/${id}`, { method: 'DELETE' }),
   profile: () => req<BuyerProfile>('/profile'),
   saveProfile: (p: Partial<BuyerProfile>) => req<BuyerProfile>('/profile', { method: 'PUT', body: JSON.stringify(p) }),
+  investor: () => req<Investor & { hidden_by_budget: number }>('/investor'),
+  saveInvestor: (p: Partial<Investor>) => req<Investor>('/investor', { method: 'PUT', body: JSON.stringify(p) }),
 };
 
 export const api: typeof remote = MODE === 'static' ? (staticBackend as unknown as typeof remote) : remote;

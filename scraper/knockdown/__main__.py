@@ -11,12 +11,15 @@ Stages (each incremental and safe to re-run):
 """
 import argparse
 import asyncio
+from collections import Counter
 import json
+import os
 import re
 import logging
+import sys
 from datetime import date, timedelta
 
-from . import geo, history, vehicles, bid, border, db, enrich, photos, report, score, scrape
+from . import geo, health, history, vehicles, bid, border, db, enrich, photos, report, score, scrape
 from .sources import biess, cfn
 from .sources.common import norm_province
 
@@ -42,6 +45,8 @@ def main():
     ap.add_argument("--geo-minutes", type=float, default=30, help="time budget for map lookups this run")
     ap.add_argument("--photo-minutes", type=float, default=50,
                     help="time budget for revisiting court lots for photos; the rest carries over to the next run")
+    ap.add_argument("--force-export", action="store_true",
+                    help="bypass the data-drop circuit breaker and overwrite lots.json / d1.sql anyway")
     a = ap.parse_args()
     import time as _time
     started = _time.monotonic()
@@ -59,8 +64,13 @@ def main():
             provs = a.provinces.split(",") if a.provinces else None
             try:
                 rows = asyncio.run(scrape.scrape_listings(provs))
+                null_dates = sum(1 for r in rows if not r.get("auction_date"))
+                if rows and null_dates / len(rows) > 0.25:
+                    log.warning("judicial: %d/%d rows had unparsed auction_date", null_dates, len(rows))
+                db.record_run(con, "judicial", len(rows), None, "fetched", f"null_dates={null_dates}" if null_dates else None)
             except Exception as e:  # noqa: BLE001
                 log.error("judicial listings failed: %s", e)
+                db.record_run(con, "judicial", 0, None, "error", str(e)[:200])
                 rows = []
             db.upsert_lots(con, [{**r, "source": "judicial", "institution": "Función Judicial",
                                   "source_url": scrape.BASE} for r in rows])
@@ -73,9 +83,11 @@ def main():
                     # portals that publish area as a field: build features now so the area isn't lost
                     with_ids = [{**r, "id": f"{r['source']}:{r['code']}"} for r in rows]
                     db.upsert_features(con, enrich.enrich(with_ids, use_llm=False))
+                    db.record_run(con, name, len(rows), None, "fetched")
                     log.info("%s: %d lots", name, len(rows))
                 except Exception as e:  # noqa: BLE001  one broken source must not stop the run
                     log.error("%s failed: %s", name, e)
+                    db.record_run(con, name, 0, None, "error", str(e)[:200])
 
     if "details" in stages and "judicial" in sources:
         codes = db.judicial_missing_details(con, a.dfrom)
@@ -138,6 +150,22 @@ def main():
         db.save_analysis(con, lots)
         log.info("analyze: %d upcoming lots", len(lots))
 
+    export_by_src = None
+    if "export" in stages:
+        baseline = health.baseline_counts(con, a.json_dir)
+        reasons = health.check_export(lots, baseline)
+        export_by_src = Counter(l.get("source") for l in lots if l.get("source"))
+        if reasons and not a.force_export:
+            alert = health.format_alert(reasons, lots, baseline)
+            with open("alert.md", "w", encoding="utf-8") as fh:
+                fh.write(alert)
+            for src in sorted(set(baseline) | set(export_by_src)):
+                db.record_run(con, src, None, export_by_src.get(src, 0), "tripped", "; ".join(reasons)[:300])
+            log.error("export halted by circuit breaker: %s", "; ".join(reasons))
+            sys.exit(2)
+        if os.path.exists("alert.md"):
+            os.remove("alert.md")
+
     if "report" in stages:
         report.write_csv(lots, f"{a.out}.csv")
         report.write_html(lots, f"{a.out}.html", f"Knockdown: upcoming auctions from {a.dfrom}")
@@ -148,11 +176,14 @@ def main():
         log.info("report: deals.csv, deals.html, digest.md")
 
     if "export" in stages:
-        n = export_d1(con, {l["id"] for l in lots}, "d1.sql", market=market)
+        prev_ts = _read_prev_updated_at(a.json_dir)
+        n = export_d1(con, {l["id"] for l in lots}, "d1.sql", market=market, previous_updated_at=prev_ts)
         log.info("export: %d lots -> d1.sql", n)
         n = export_json(con, {l["id"] for l in lots}, a.json_dir)
         with open(f"{a.json_dir}/history.json", "w", encoding="utf-8") as fh:  # sell-through record for the app
             json.dump(market, fh, ensure_ascii=False, separators=(",", ":"))
+        for src in sorted(SOURCES):
+            db.record_run(con, src, None, export_by_src.get(src, 0), "ok")
         log.info("export: %d lots -> %s/lots.json", n, a.json_dir)
 
 
@@ -164,12 +195,36 @@ def _sql(v):
     return "'" + str(v).replace("'", "''") + "'"
 
 
-def export_d1(con, ids: set[str], path: str, market: dict | None = None) -> int:
+def _read_prev_updated_at(out_dir: str) -> str | None:
+    try:
+        with open(os.path.join(out_dir, "meta.json"), encoding="utf-8") as fh:
+            return json.load(fh).get("updated_at")
+    except (OSError, ValueError):
+        return None
+
+
+def _normalize_unit_type(lot_type: str | None, desc: str | None) -> str | None:
+    """The portal often files storage units and parking spaces as buildings; normalize their display type."""
+    unit = re.match(r"\W*(?:en el interior .{0,60})?(bodega|parqueadero|estacionamiento)", (desc or "").lower())
+    if unit and lot_type in ("Edificio", "Casa", "Local", "Departamento"):
+        return unit.group(1).capitalize().replace("Estacionamiento", "Parqueadero")
+    return lot_type
+
+
+def export_d1(con, ids: set[str], path: str, market: dict | None = None, previous_updated_at: str | None = None) -> int:
     """Full refresh of the scraped tables. User tables (applications, scenarios, notes) are never touched."""
     con.executescript(geo.SCHEMA)
     lines = [
         "CREATE TABLE IF NOT EXISTS geo (id TEXT PRIMARY KEY, lat REAL, lon REAL, precision TEXT, label TEXT, v INTEGER);",
-        "DELETE FROM analysis;",
+        "DROP TABLE IF EXISTS analysis;",
+        ("CREATE TABLE analysis ("
+         "id TEXT PRIMARY KEY, score REAL, verdict TEXT, suggested_bid REAL, max_bid REAL, deposit REAL, "
+         "deposit_instalments REAL, market_value_est REAL, market_basis TEXT, est_total_cost REAL, est_profit REAL, "
+         "ppm2 REAL, peer_median_ppm2 REAL, peer_value REAL, land_m2 REAL, built_m2 REAL, flags TEXT, positives TEXT, "
+         "why TEXT, summary TEXT, needs_lawyer INTEGER, times_listed INTEGER, border_zone TEXT, "
+         "repairs REAL, possession_cost REAL, premium_pct REAL, year INTEGER, km INTEGER, make TEXT, model TEXT, computed_at TEXT"
+         ");"),
+        "CREATE INDEX IF NOT EXISTS ix_analysis_score ON analysis(score);",
         "DELETE FROM geo;",
         "DELETE FROM lots;",
     ]
@@ -178,6 +233,11 @@ def export_d1(con, ids: set[str], path: str, market: dict | None = None) -> int:
             row = {c: r[c] for c in db.LOT_COLS}
             if row.get("province"):
                 row["province"] = norm_province(row["province"])
+            row["type"] = _normalize_unit_type(row.get("type"), row.get("description"))
+            own = photos.files(r["id"])
+            if own:
+                row["photo_url"] = f"photos/{own[0]}"
+                row["gallery"] = json.dumps([f"photos/{f}" for f in own])
             lines.append(f"INSERT INTO lots ({','.join(db.LOT_COLS)}) VALUES ({','.join(_sql(row[c]) for c in db.LOT_COLS)});")
     cols = [c[1] for c in con.execute("PRAGMA table_info(analysis)")]
     for r in con.execute("SELECT * FROM analysis"):
@@ -187,7 +247,7 @@ def export_d1(con, ids: set[str], path: str, market: dict | None = None) -> int:
     for r in con.execute("SELECT * FROM geo"):
         if r["id"] in ids:
             lines.append(f"INSERT INTO geo ({','.join(geo_cols)}) VALUES ({','.join(_sql(r[c]) for c in geo_cols)});")
-    meta = json.dumps({"updated_at": db.now(), "lots": len(ids)})
+    meta = json.dumps({"updated_at": db.now(), "previous_updated_at": previous_updated_at, "lots": len(ids)})
     lines.append(f"INSERT OR REPLACE INTO meta (key, value) VALUES ('last_sync', {_sql(meta)});")
     if market is not None:
         lines.append(f"INSERT OR REPLACE INTO meta (key, value) VALUES ('history', {_sql(json.dumps(market, ensure_ascii=False, separators=(',', ':')))});")
@@ -214,9 +274,7 @@ def export_json(con, ids: set[str], out_dir: str) -> int:
             d.pop("gallery", None)
             if d.get("type_group") == "vehicle":  # year, km, make, model from the description
                 d.update({k: v for k, v in vehicles.details(d.get("description")).items() if v is not None})
-            unit = re.match(r"\W*(?:en el interior .{0,60})?(bodega|parqueadero|estacionamiento)", (d.get("description") or "").lower())
-            if unit and d.get("type") in ("Edificio", "Casa", "Local", "Departamento"):
-                d["type"] = unit.group(1).capitalize().replace("Estacionamiento", "Parqueadero")  # the portal files storage units as buildings
+            d["type"] = _normalize_unit_type(d.get("type"), d.get("description"))
             own = photos.files(r["id"])  # self-hosted copies, relative to the site root
             if own:
                 d["photo_url"] = f"photos/{own[0]}"

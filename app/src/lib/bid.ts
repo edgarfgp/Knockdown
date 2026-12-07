@@ -61,3 +61,46 @@ export function explainVerdict(i: Omit<BidInputs, 'payment'>): VerdictWhy {
     target: roundUpOdd(i.legalMin * (1 + i.premiumPct / 100)),
   };
 }
+
+/** User investing assumptions shared between static mode (AsyncStorage) and remote mode (Cloudflare Worker API). */
+export type Investor = {
+  margin: number;            // % profit you want on resale value, after all costs
+  risky_add: number;         // extra % for lots with legal problems (shared ownership, squatters, disputes)
+  closing: number;           // % on top of the price: transfer tax, registry, notary, lawyer
+  vehicle_closing: number;   // same for vehicles: transfer tax, matrícula, lawyer
+  max_price: number | null;  // hide lots whose minimum bid is above this
+  budget: number | null;     // total you can commit across planned bids
+};
+
+export const DEFAULT_INVESTOR: Investor = { margin: 20, risky_add: 10, closing: 4, vehicle_closing: 2, max_price: null, budget: null };
+
+export type RescorableLot = {
+  base_value?: number | null;
+  market_value_est?: number | null;
+  premium_pct?: number | null;
+  needs_lawyer?: number | boolean | null;
+  type_group?: string | null;
+  repairs?: number | null;
+  possession_cost?: number | null;
+};
+
+/** Same formula as the scraper (bid.py), with your margin and closing costs instead of the defaults. */
+export function rescoreLot<T extends RescorableLot>(l: T, inv: Investor): T {
+  if (l.premium_pct == null || l.market_value_est == null || l.base_value == null) return l;
+  const r = calcBid({
+    legalMin: l.base_value, marketValue: l.market_value_est,
+    marginPct: inv.margin + (l.needs_lawyer ? inv.risky_add : 0),
+    closingPct: l.type_group === 'vehicle' ? inv.vehicle_closing : inv.closing,
+    repairs: l.repairs ?? 0, possession: l.possession_cost ?? 0, premiumPct: l.premium_pct, payment: 'contado',
+  });
+  return {
+    ...l,
+    verdict: r.verdict,
+    max_bid: Math.round(r.maxBid * 100) / 100,
+    suggested_bid: r.suggested,
+    est_total_cost: r.totalCost,
+    est_profit: r.profit,
+    deposit: r.suggested == null ? null : Math.round(r.suggested * 10) / 100,
+    deposit_instalments: r.suggested == null ? null : Math.round(r.suggested * 15) / 100,
+  };
+}

@@ -14,8 +14,10 @@ from .sources.common import norm_province
 BASE = "https://remates.funcionjudicial.gob.ec/rematesjudiciales-web/pages/public/filtrando0.jsf"
 log = logging.getLogger("knockdown.scrape")
 
-MONTHS = {"ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6,
-          "jul": 7, "ago": 8, "sep": 9, "sept": 9, "oct": 10, "nov": 11, "dic": 12}
+MONTHS = {
+    "ene": 1, "jan": 1, "feb": 2, "mar": 3, "abr": 4, "apr": 4, "may": 5, "jun": 6,
+    "jul": 7, "ago": 8, "aug": 8, "sep": 9, "sept": 9, "oct": 10, "nov": 11, "dic": 12, "dec": 12,
+}
 
 
 def _text(s: str) -> str:
@@ -35,12 +37,37 @@ def _num(s: str | None) -> float | None:
         return None
 
 
-def _date(s: str) -> str | None:
-    m = re.match(r"([a-záé]+)\.?,?\s*(\d{1,2})\s+(\d{4})", s.strip().lower())
-    if not m or m.group(1)[:4].rstrip(".") not in MONTHS and m.group(1)[:3] not in MONTHS:
+def _iso(year: int, month: int, day: int) -> str | None:
+    try:
+        return date(year, month, day).isoformat()
+    except ValueError:
         return None
-    mon = MONTHS.get(m.group(1)[:4]) or MONTHS[m.group(1)[:3]]
-    return date(int(m.group(3)), mon, int(m.group(2))).isoformat()
+
+
+def _month_num(token: str) -> int | None:
+    tok = token.rstrip(".")
+    return MONTHS.get(tok[:4]) or MONTHS.get(tok[:3])
+
+
+def _date(s: str) -> str | None:
+    s = s.strip().lower()
+    # Month-first: "dic. 15 2026", "Dec 7, 2026", "sept. 5 2026"
+    m = re.match(r"([a-záé]+)\.?,?\s*(\d{1,2}),?\s+(\d{4})", s)
+    if m:
+        mon = _month_num(m.group(1))
+        if mon:
+            return _iso(int(m.group(3)), mon, int(m.group(2)))
+    # Day-first: "07 dic. 2026", "7 de diciembre de 2026", "7 Dec 2026"
+    m_dmy = re.match(r"(\d{1,2})\s+(?:de\s+)?([a-záé]+)\.?\s+(?:de\s+)?(\d{4})", s)
+    if m_dmy:
+        mon = _month_num(m_dmy.group(2))
+        if mon:
+            return _iso(int(m_dmy.group(3)), mon, int(m_dmy.group(1)))
+    # Numeric dd/mm/yyyy
+    m2 = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", s)
+    if m2:
+        return _iso(int(m2.group(3)), int(m2.group(2)), int(m2.group(1)))
+    return None
 
 
 async def _launch(p, headless=True):

@@ -7,9 +7,6 @@ LOT_COLS = ["id", "source", "code", "institution", "type", "type_group", "provin
             "auction_date", "doc_deadline", "visit_date", "hearing_date", "bids_end", "appraisal", "base_value",
             "base_pct", "round", "instalments_ok", "office", "case_number", "description", "photo_url",
             "source_url", "first_seen", "last_seen", "gallery"]
-# fields the listing pass owns; detail fields are only overwritten when the new value is not null
-LISTING_FIELDS = {"auction_date", "appraisal", "base_value", "base_pct", "round", "type", "type_group",
-                  "province", "canton", "last_seen"}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS lots (
@@ -27,7 +24,11 @@ CREATE TABLE IF NOT EXISTS analysis (
   deposit_instalments REAL, market_value_est REAL, market_basis TEXT, est_total_cost REAL, est_profit REAL,
   ppm2 REAL, peer_median_ppm2 REAL, peer_value REAL, land_m2 REAL, built_m2 REAL, flags TEXT, positives TEXT,
   why TEXT, summary TEXT, needs_lawyer INTEGER, times_listed INTEGER, border_zone TEXT,
-  repairs REAL, possession_cost REAL, premium_pct REAL, computed_at TEXT
+  repairs REAL, possession_cost REAL, premium_pct REAL, year INTEGER, km INTEGER, make TEXT, model TEXT, computed_at TEXT
+);
+CREATE TABLE IF NOT EXISTS scrape_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, source TEXT NOT NULL,
+  fetched INTEGER, upcoming INTEGER, status TEXT NOT NULL, detail TEXT
 );
 """
 
@@ -44,7 +45,8 @@ def connect(path="remates.db"):
             con.execute("SELECT 1 FROM sqlite_master WHERE name='lots'").fetchone():
         con.execute("ALTER TABLE lots ADD COLUMN gallery TEXT")  # JSON list of photo URLs, where a portal has several
     con.executescript(SCHEMA)
-    if "premium_pct" not in [r[1] for r in con.execute("PRAGMA table_info(analysis)")]:
+    an_cols = [r[1] for r in con.execute("PRAGMA table_info(analysis)")]
+    if "premium_pct" not in an_cols or "year" not in an_cols:
         con.execute("DROP TABLE analysis")  # derived data: rebuilt by every `analyze`
         con.executescript(SCHEMA)
     return con
@@ -89,8 +91,9 @@ def upsert_lots(con, rows: list[dict]):
         if isinstance(r.get("instalments_ok"), bool):
             r["instalments_ok"] = int(r["instalments_ok"])
         vals = [r.get(c) for c in LOT_COLS]
+        # Never overwrite an existing non-null field with NULL or empty string when a portal parse glitches
         sets = ", ".join(
-            f"{c}=excluded.{c}" if c in LISTING_FIELDS else f"{c}=COALESCE(excluded.{c}, lots.{c})"
+            f"{c}=excluded.{c}" if c == "last_seen" else f"{c}=COALESCE(NULLIF(excluded.{c}, ''), lots.{c})"
             for c in LOT_COLS if c not in ("id", "first_seen"))
         con.execute(f"INSERT INTO lots ({','.join(LOT_COLS)}) VALUES ({','.join('?' * len(LOT_COLS))}) "
                     f"ON CONFLICT(id) DO UPDATE SET {sets}", vals)
@@ -149,17 +152,28 @@ def prior_rounds(con):
 ANALYSIS_COLS = ["id", "score", "verdict", "suggested_bid", "max_bid", "deposit_10pct", "deposit_15pct_instalments",
                  "market_value_est", "market_basis", "est_total_cost", "est_profit", "ppm2", "peer_median_ppm2",
                  "peer_value", "land_m2", "built_m2", "flags", "positives", "why", "summary", "needs_lawyer",
-                 "times_listed", "border_zone", "repairs", "possession_cost", "premium_pct"]
+                 "times_listed", "border_zone", "repairs", "possession_cost", "premium_pct", "year", "km", "make", "model"]
+
+
+def record_run(con, source: str, fetched: int | None, upcoming: int | None, status: str, detail: str | None = None):
+    con.execute(
+        "INSERT INTO scrape_runs (ts, source, fetched, upcoming, status, detail) VALUES (?,?,?,?,?,?)",
+        (now(), source, fetched, upcoming, status, detail),
+    )
+    con.commit()
 
 
 def save_analysis(con, lots: list[dict]):
+    from . import vehicles
     ts = now()
     con.execute("DELETE FROM analysis")
     for l in lots:
         f = l.get("features") or {}
+        veh = vehicles.details(l.get("description")) if l.get("type_group") == "vehicle" else {}
         row = {**l, "land_m2": f.get("land_m2"), "built_m2": f.get("built_m2"),
                "positives": ", ".join(f.get("positives", [])), "summary": f.get("summary"),
-               "needs_lawyer": int(bool(l.get("needs_lawyer")))}
+               "needs_lawyer": int(bool(l.get("needs_lawyer"))),
+               "year": veh.get("year"), "km": veh.get("km"), "make": veh.get("make"), "model": veh.get("model")}
         con.execute(f"INSERT INTO analysis VALUES ({','.join('?' * (len(ANALYSIS_COLS) + 1))})",
                     [row.get(c) for c in ANALYSIS_COLS] + [ts])
     con.commit()

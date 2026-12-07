@@ -161,7 +161,7 @@ export default function Settings() {
       {wide ? (
         <View style={{ flexDirection: 'row', gap: S.lg, alignItems: 'flex-start' }}>
           <View style={{ flex: 1.15, gap: S.lg }}>
-            {MODE === 'static' && <InvestorCard />}
+            <InvestorCard />
             {profileCard}
           </View>
           <View style={{ flex: 1, gap: S.lg }}>
@@ -175,7 +175,7 @@ export default function Settings() {
       ) : (
         <View style={{ gap: S.lg }}>
           {langCard}
-          {MODE === 'static' && <InvestorCard />}
+          <InvestorCard />
           {profileCard}
           {dataCard}
           {backupCard}

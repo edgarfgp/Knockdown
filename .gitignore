@@ -10,4 +10,5 @@ app/dist/
 app/.expo/
 scraper/d1.sql
 scraper/deals.html
+scraper/alert.md
 photos/

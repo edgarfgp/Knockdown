@@ -61,9 +61,19 @@ jobs:
           git push
 
       - name: Phone notification (ntfy)
-        if: ${{ env.NTFY_TOPIC != '' }}
+        if: ${{ (success() || failure()) && env.NTFY_TOPIC != '' }}
+        env:
+          JOB_STATUS: ${{ job.status }}
         run: |
-          head -c 3500 digest.md | curl -s -H "Title: Knockdown daily digest" -H "Markdown: yes" --data-binary @- "https://ntfy.sh/$NTFY_TOPIC"
+          if [ "$JOB_STATUS" = "success" ]; then
+            if [ -s digest.md ]; then
+              head -c 3500 digest.md | curl -s -H "Title: Knockdown daily digest" -H "Markdown: yes" --data-binary @- "https://ntfy.sh/$NTFY_TOPIC"
+            fi
+          elif [ -s alert.md ]; then
+            head -c 3500 alert.md | curl -s -H "Title: Knockdown ALERT: export halted" -H "Priority: high" -H "Tags: rotating_light" -H "Markdown: yes" --data-binary @- "https://ntfy.sh/$NTFY_TOPIC"
+          else
+            printf 'Knockdown daily scrape failed before export (run %s).\n' "${{ github.run_id }}" | curl -s -H "Title: Knockdown ALERT: scrape failed" -H "Priority: high" -H "Tags: warning" --data-binary @- "https://ntfy.sh/$NTFY_TOPIC"
+          fi
 
   build:
     needs: scrape

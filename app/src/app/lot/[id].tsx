@@ -11,9 +11,8 @@ import { SaveButton } from '@/components/save-button';
 import { Button, Card, Chip, Empty, ErrorBox, Eyebrow, Field, Figure, Loading, Row, Rule, Screen, Stamp, T } from '@/components/ui';
 import { C, F, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
-import { calcBid, explainVerdict, rentalView } from '@/lib/bid';
+import { calcBid, DEFAULT_INVESTOR, explainVerdict, rentalView } from '@/lib/bid';
 import { stepTexts } from '@/lib/checklists';
-import { DEFAULT_INVESTOR, type Investor, readInvestor } from '@/lib/investor';
 import { BORDER_LABEL, CASE_SEARCH_URL, caseNumberDashed, compactUsd, daysUntil, FLAG_LABEL, inDays, POSITIVE_LABEL, roundLabel, serverText, shortDate, sourceLabel, title, TYPE_LABEL, typeLabel, usd, vehicleFacts, vehicleName } from '@/lib/format';
 import type { Lot, Market } from '@/lib/types';
 import { t } from '@/lib/i18n';
@@ -229,8 +228,8 @@ function Appraisal({ lot }: { lot: Lot }) {
 
 /** PASS / THIN in plain numbers: value, minus what you want to keep, minus costs, against the minimum. */
 function VerdictWhyBox({ lot }: { lot: Lot }) {
-  const [inv, setInv] = useState<Investor>(DEFAULT_INVESTOR);
-  useEffect(() => { readInvestor().then(setInv); }, []);
+  const { data } = useApi(() => api.investor(), 'investor');
+  const inv = data ?? DEFAULT_INVESTOR;
   if (lot.market_value_est == null || lot.base_value == null) return null;
   const pass = lot.verdict === 'PASS';
   const w = explainVerdict({
@@ -315,7 +314,7 @@ function Calculator({ lot }: { lot: Lot }) {
   const [possession, setPossession] = useState(String(Math.round(lot.possession_cost ?? 0)));
   const [premium, setPremium] = useState(lot.premium_pct != null ? String(lot.premium_pct) : lot.base_pct != null && lot.base_pct < 100 ? '1.5' : '5');
   useEffect(() => {  // start from your saved numbers
-    readInvestor().then((i) => { setMargin(String(i.margin + (lot.needs_lawyer ? i.risky_add : 0))); setClosing(String(lot.type_group === 'vehicle' ? i.vehicle_closing : i.closing)); });
+    api.investor().then((i) => { setMargin(String(i.margin + (lot.needs_lawyer ? i.risky_add : 0))); setClosing(String(lot.type_group === 'vehicle' ? i.vehicle_closing : i.closing)); }).catch(() => {});
   }, [lot.needs_lawyer, lot.type_group]);
   const [payment, setPayment] = useState<'contado' | 'plazo'>('contado');
   const [rent, setRent] = useState('');

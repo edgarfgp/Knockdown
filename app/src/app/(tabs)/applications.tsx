@@ -10,7 +10,6 @@ import { C, F, MaxWidth, R, S } from '@/constants/theme';
 import { api, useApi } from '@/lib/api';
 import { daysUntil, inDays, roundLabel, shortDate, sourceLabel, title, typeLabel, usd } from '@/lib/format';
 import { stepTexts } from '@/lib/checklists';
-import { readInvestor } from '@/lib/investor';
 import type { Application, WatchEntry } from '@/lib/types';
 import { t } from '@/lib/i18n';
 
@@ -24,7 +23,7 @@ type Seg = 'watching' | 'bidding' | 'closed';
 export default function MyLots() {
   const { data, error, loading, refetch, setData } = useApi(() => api.applications(), 'applications');
   const watch = useApi(() => api.watchlist(), 'watchlist');
-  const investor = useApi(() => readInvestor(), 'investor');
+  const investor = useApi(() => api.investor(), 'investor');
   const budget = investor.data?.budget ?? null;
   const [seg, setSeg] = useState<Seg>('watching');
   const { width } = useWindowDimensions();

@@ -1,10 +1,11 @@
 """Unit and integration tests for the Knockdown scraper (stdlib unittest, no Playwright/Pillow needed)."""
+import json
 import os
 import sqlite3
 import tempfile
 import unittest
 
-from knockdown import bid, border, db, enrich, geo, history, report, score, scrape, vehicles
+from knockdown import bid, border, db, enrich, geo, health, history, report, score, scrape, vehicles
 from knockdown.__main__ import export_d1
 from knockdown.sources import cfn, common
 
@@ -152,12 +153,28 @@ class TestReportAndSchema(unittest.TestCase):
 
     def test_db_normalizes_province_and_d1_export_matches_api_schema(self):
         con = db.connect(":memory:")
-        db.upsert_lots(con, [{
-            "source": "judicial", "code": "EC-RJ-1", "institution": "Función Judicial",
-            "type": "Casa", "province": "SANTO DOMINGO TSACHILAS", "canton": "SANTO DOMINGO",
-            "auction_date": "2027-01-15", "appraisal": 50000, "base_value": 35000, "base_pct": 70,
-            "round": "Tercer Señalamiento",
-        }])
+        db.upsert_lots(con, [
+            {
+                "source": "judicial", "code": "EC-RJ-1", "institution": "Función Judicial",
+                "type": "Casa", "province": "SANTO DOMINGO TSACHILAS", "canton": "SANTO DOMINGO",
+                "auction_date": "2027-01-15", "appraisal": 50000, "base_value": 35000, "base_pct": 70,
+                "round": "Tercer Señalamiento",
+            },
+            {
+                "source": "judicial", "code": "EC-RJ-VEH1", "institution": "Función Judicial",
+                "type": "Camioneta", "province": "PICHINCHA", "canton": "QUITO",
+                "auction_date": "2027-01-20", "appraisal": 30000, "base_value": 20000, "base_pct": 66.7,
+                "round": "Segundo Señalamiento",
+                "description": "Marca: Toyota Modelo: Hilux Año: 2020 Recorrido: 95.000 km",
+            },
+            {
+                "source": "judicial", "code": "EC-RJ-BOD1", "institution": "Función Judicial",
+                "type": "Edificio", "province": "PICHINCHA", "canton": "QUITO",
+                "auction_date": "2027-01-22", "appraisal": 12000, "base_value": 9000, "base_pct": 75,
+                "round": "Segundo Señalamiento",
+                "description": "Bodega Nro. 12 en el subsuelo del edificio",
+            },
+        ])
         prov = con.execute("SELECT province FROM lots WHERE id='judicial:EC-RJ-1'").fetchone()[0]
         self.assertEqual(prov, "SANTO DOMINGO DE LOS TSÁCHILAS")
 
@@ -173,27 +190,119 @@ class TestReportAndSchema(unittest.TestCase):
         with tempfile.NamedTemporaryFile("w+", suffix=".sql", delete=False) as tf:
             d1_path = tf.name
         try:
-            export_d1(con, {"judicial:EC-RJ-1"}, d1_path, market=history.stats(con))
+            export_d1(
+                con,
+                {"judicial:EC-RJ-1", "judicial:EC-RJ-VEH1", "judicial:EC-RJ-BOD1"},
+                d1_path,
+                market=history.stats(con),
+                previous_updated_at="2026-12-05T19:00:00+00:00",
+            )
+            with open(d1_path, encoding="utf-8") as fh:
+                d1_sql = fh.read()
             api_con = sqlite3.connect(":memory:")
             with open(os.path.join(REPO, "api", "schema.sql"), encoding="utf-8") as fh:
                 api_con.executescript(fh.read())
-            with open(d1_path, encoding="utf-8") as fh:
-                api_con.executescript(fh.read())
-            self.assertEqual(api_con.execute("SELECT COUNT(*) FROM lots").fetchone()[0], 1)
-            self.assertEqual(api_con.execute("SELECT COUNT(*) FROM analysis").fetchone()[0], 1)
+            api_con.executescript(d1_sql)
+            self.assertEqual(api_con.execute("SELECT COUNT(*) FROM lots").fetchone()[0], 3)
+            self.assertEqual(api_con.execute("SELECT COUNT(*) FROM analysis").fetchone()[0], 3)
             self.assertEqual(api_con.execute("SELECT COUNT(*) FROM geo").fetchone()[0], 1)
+            veh = api_con.execute("SELECT year, km, make, model FROM analysis WHERE id='judicial:EC-RJ-VEH1'").fetchone()
+            self.assertEqual(veh, (2020, 95000, "Toyota", "HILUX"))
+            bod_type = api_con.execute("SELECT type FROM lots WHERE id='judicial:EC-RJ-BOD1'").fetchone()[0]
+            self.assertEqual(bod_type, "Bodega")
+            sync_meta = json.loads(api_con.execute("SELECT value FROM meta WHERE key='last_sync'").fetchone()[0])
+            self.assertEqual(sync_meta["previous_updated_at"], "2026-12-05T19:00:00+00:00")
             self.assertIsNotNone(api_con.execute("SELECT value FROM meta WHERE key='history'").fetchone())
+
+            # Existing D1 databases created before vehicle columns must upgrade cleanly on d1.sql import
+            legacy = sqlite3.connect(":memory:")
+            with open(os.path.join(REPO, "api", "schema.sql"), encoding="utf-8") as fh:
+                legacy.executescript(fh.read())
+            legacy.execute("DROP TABLE analysis")
+            legacy.execute("CREATE TABLE analysis (id TEXT PRIMARY KEY, score REAL)")
+            legacy.executescript(d1_sql)
+            self.assertEqual(
+                legacy.execute("SELECT year, make FROM analysis WHERE id='judicial:EC-RJ-VEH1'").fetchone(),
+                (2020, "Toyota"),
+            )
         finally:
             os.remove(d1_path)
 
     def test_scrape_helpers(self):
         self.assertEqual(scrape._date("dic. 15 2026"), "2026-12-15")
         self.assertEqual(scrape._date("sept. 5 2026"), "2026-09-05")
+        self.assertEqual(scrape._date("Dec 7, 2026"), "2026-12-07")
+        self.assertEqual(scrape._date("Jan 15 2027"), "2027-01-15")
+        self.assertEqual(scrape._date("Apr. 3, 2027"), "2027-04-03")
+        self.assertEqual(scrape._date("Aug 20 2027"), "2027-08-20")
+        self.assertEqual(scrape._date("07 dic. 2026"), "2026-12-07")
+        self.assertEqual(scrape._date("7 de diciembre de 2026"), "2026-12-07")
+        self.assertEqual(scrape._date("07/12/2026"), "2026-12-07")
+        # Invalid dates must return None rather than crashing or emitting invalid ISO strings
+        self.assertIsNone(scrape._date("Feb 30, 2026"))
+        self.assertIsNone(scrape._date("12/25/2026"))
+        self.assertIsNone(scrape._date("99/99/2026"))
         bp = scrape.split_boilerplate("Casa. ¿ Está Interesado ? Este remate SI acepta pago a plazo. tasa por servicios en cada remate es de 15.00 USD")
         self.assertEqual(bp["description"], "Casa.")
         self.assertEqual(bp["instalments_ok"], 1)
         self.assertEqual(bp["service_fee"], 15.0)
         self.assertEqual(vehicles.details("Marca: Toyota Modelo: Hilux Año: 2019 85.000 km")["year"], 2019)
+
+
+class TestCircuitBreakerAndResilience(unittest.TestCase):
+    def test_upsert_preserves_existing_fields_on_null_parse_glitch(self):
+        con = db.connect(":memory:")
+        db.upsert_lots(con, [{
+            "source": "judicial", "code": "EC-RJ-99", "institution": "Función Judicial",
+            "type": "Casa", "province": "PICHINCHA", "canton": "QUITO",
+            "auction_date": "2026-12-15", "appraisal": 60000, "base_value": 45000,
+        }])
+        # Simulate a locale/parser glitch returning None or empty string
+        db.upsert_lots(con, [{
+            "source": "judicial", "code": "EC-RJ-99", "institution": "Función Judicial",
+            "type": "Casa", "province": "PICHINCHA", "canton": "QUITO",
+            "auction_date": "", "appraisal": 60000, "base_value": None,
+        }])
+        row = con.execute("SELECT auction_date, base_value FROM lots WHERE id='judicial:EC-RJ-99'").fetchone()
+        self.assertEqual(row["auction_date"], "2026-12-15")
+        self.assertEqual(row["base_value"], 45000)
+
+    def test_circuit_breaker_trips_on_sharp_drop_and_formats_alert(self):
+        baseline = {"judicial": 1450, "biess": 42, "cfn": 87}
+        candidate = (
+            [{"source": "judicial"}] * 162
+            + [{"source": "biess"}] * 42
+            + [{"source": "cfn"}] * 87
+        )
+        reasons = health.check_export(candidate, baseline)
+        self.assertEqual(len(reasons), 1)
+        self.assertIn("judicial", reasons[0])
+        alert = health.format_alert(reasons, candidate, baseline)
+        self.assertIn("circuit breaker tripped", alert)
+        self.assertIn("1450", alert)
+        self.assertIn("162", alert)
+        self.assertIn("--force-export", alert)
+
+    def test_circuit_breaker_tolerates_normal_churn_and_small_sources(self):
+        baseline = {"judicial": 100, "biess": 3}
+        # 25% drop on judicial is fine; biess below min_baseline=5 is ignored
+        candidate = [{"source": "judicial"}] * 75
+        self.assertEqual(health.check_export(candidate, baseline), [])
+        # Dropping judicial to 0 must trip
+        self.assertTrue(health.check_export([], baseline))
+
+    def test_baseline_counts_combines_previous_json_and_recent_ok_runs(self):
+        con = db.connect(":memory:")
+        db.record_run(con, "judicial", fetched=1400, upcoming=1380, status="ok")
+        db.record_run(con, "judicial", fetched=1420, upcoming=1400, status="ok")
+        db.record_run(con, "judicial", fetched=100, upcoming=50, status="tripped")
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "lots.json"), "w", encoding="utf-8") as fh:
+                json.dump([{"source": "judicial"}] * 200 + [{"source": "cfn"}] * 80, fh)
+            base = health.baseline_counts(con, tmp)
+        # Takes max(200, median(1380, 1400)=1390) for judicial, and 80 from lots.json for cfn
+        self.assertEqual(base["judicial"], 1390)
+        self.assertEqual(base["cfn"], 80)
 
 
 if __name__ == "__main__":
