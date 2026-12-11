@@ -1,8 +1,8 @@
-# Knockdown: daily digest 2026-12-10
+# Knockdown: daily digest 2026-12-11
 
-1593 upcoming lots tracked, 110 new today, 384 worth bidding on.
+1566 upcoming lots tracked, 142 new today, 380 worth bidding on.
 
-## Best deals, next auctions (to 2026-12-31)
+## Best deals, next auctions (to 2027-01-01)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
@@ -12,7 +12,7 @@
 | Función Judicial EC-RJ-159107 | 2026-12-23 | Manabí/Manta | Casa | $38,655 | $39,347 | $49,558 | $3,935 | 90.5 |  |
 | Función Judicial EC-RJ-159243 | 2026-12-17 | Pichincha/Cayambe | Casa | $35,517 | $36,147 | $45,535 | $3,615 | 90.5 |  |
 | Función Judicial EC-RJ-159345 | 2026-12-21 | Sucumbíos/Lago Agrio | Casa | $12,708 | $12,947 | $16,293 | $1,295 | 90.5 |  |
-| BIESS BIESS-UIO-2026-0210 | 2026-12-15 | Pichincha/Quito | Departamento | $25,107 | $25,557 | $44,606 | $2,556 | 90.5 |  |
+| BIESS BIESS-UIO-2026-0210 | 2026-12-15 | Pichincha/Quito | Departamento | $25,107 | $25,557 | $44,645 | $2,556 | 90.5 |  |
 | Función Judicial EC-RJ-159063 | 2026-12-15 | Bolívar/Guaranda | Casa | $16,858 | $17,167 | $21,613 | $1,717 | 87.5 | steep_or_risky_terrain |
 | Función Judicial EC-RJ-157835 | 2026-12-15 | Imbabura/Cotacachi | Terreno | $7,534 | $7,807 | $9,535 | $781 | 84.5 |  |
 | Función Judicial EC-RJ-158555 | 2026-12-18 | Loja/Loja | Terreno | $84,539 | $87,507 | $108,384 | $8,751 | 83.5 | no_basic_services |
@@ -39,13 +39,13 @@
 | Función Judicial EC-RJ-159873 | 2027-02-03 | Carchi/Montufar | Casa | $5,011 | $5,107 | $6,424 | $511 | 90.5 |  |
 | Función Judicial EC-RJ-159901 | 2027-01-21 | Guayas/Santa Lucia | Terreno | $344,944 | $357,027 | $442,235 | $35,703 | 84.5 |  |
 | Función Judicial EC-RJ-159874 | 2027-02-15 | Santo Domingo De Los Tsáchilas/Santo Domingo | Casa | $33,140 | $33,397 | $33,990 | $3,340 | 77.2 |  |
-| Función Judicial EC-RJ-159863 | 2027-01-22 | Azuay/Paute | Casa | $55,665 | $56,097 | $57,060 | $5,610 | 74.5 |  |
+| Función Judicial EC-RJ-159863 | 2027-01-22 | Azuay/Paute | Casa | $55,665 | $56,097 | $57,092 | $5,610 | 74.5 |  |
+| BIESS BIESS-UIO-2026-0225 | 2027-01-14 | Pichincha/Quito | Departamento | $58,853 | $60,337 | $62,301 | $6,034 | 68.9 |  |
 | Función Judicial EC-RJ-159958 | 2027-02-02 | Bolívar/Echeandia | Terrestre Liviano | $7,638 | $7,767 | $7,887 | $777 | 68.5 |  |
 | Función Judicial EC-RJ-159876 | 2027-02-12 | Tungurahua/Cevallos | Terreno | $23,278 | $23,637 | $23,875 | $2,364 | 67.7 | steep_or_risky_terrain |
 | Función Judicial EC-RJ-159920 | 2027-01-08 | Guayas/El Triunfo | Casa | $24,489 | - | $23,547 | - | 67.5 |  |
+| Función Judicial EC-RJ-159962 | 2027-01-29 | Guayas/Guayaquil | Casa | $54,291 | $54,707 | $55,684 | $5,471 | 64.5 |  |
 | Función Judicial EC-RJ-159893 | 2027-01-14 | Guayas/Guayaquil | Terrestre Liviano | $7,709 | $7,717 | $7,760 | $772 | 63.5 |  |
-| Función Judicial EC-RJ-159905 | 2027-01-28 | El Oro/Zaruma | Casa | $27,808 | $28,027 | $28,521 | $2,803 | 62.5 |  |
-| Función Judicial EC-RJ-159877 | 2027-01-29 | Esmeraldas/Esmeraldas | Casa | $127,338 | $128,307 | $130,604 | $12,831 | 62.5 |  |
 
 ## Cheapest properties
 
