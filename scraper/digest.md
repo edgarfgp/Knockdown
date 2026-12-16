@@ -1,6 +1,6 @@
 # Knockdown: daily digest 2026-12-16
 
-1470 upcoming lots tracked, 46 new today, 365 worth bidding on.
+1474 upcoming lots tracked, 49 new today, 368 worth bidding on.
 
 ## Best deals, next auctions (to 2027-01-06)
 
@@ -44,8 +44,8 @@
 | Función Judicial EC-RJ-160039 | 2027-01-15 | Cotopaxi/Pangua | Casa | $8,400 | - | $6,562 | - | 62.5 | poor_condition |
 | Función Judicial EC-RJ-160046 | 2027-01-29 | Guayas/Milagro | Casa | $56,942 | $57,377 | $58,402 | $5,738 | 60.5 |  |
 | Función Judicial EC-RJ-160059 | 2027-02-19 | Pichincha/Quito | Casa | $47,120 | $47,487 | $48,328 | $4,749 | 60.5 |  |
-| Función Judicial EC-RJ-160033 | 2027-03-05 | Loja/Loja | Edificio | $1,052,522 | $1,060,427 | $1,079,509 | $106,043 | 59.5 |  |
-| Función Judicial EC-RJ-160042 | 2027-02-19 | Loja/Loja | Terreno | $23,108 | $23,297 | $23,701 | $2,330 | 57.5 |  |
+| BIESS BIESS-AZY-2026-0010 | 2027-01-15 | Santa Elena/La Libertad | Departamento | $161,849 | $163,477 | $248,999 | $16,348 | 60.5 |  |
+| BIESS BIESS-GYE-2026-0047 | 2027-02-16 | Guayas/Daule | Casa | $51,000 | $51,527 | $52,308 | $5,153 | 60.5 |  |
 
 ## Cheapest properties
 
