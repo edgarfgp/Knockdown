@@ -1,8 +1,8 @@
-# Knockdown: daily digest 2026-12-15
+# Knockdown: daily digest 2026-12-16
 
-1518 upcoming lots tracked, 46 new today, 380 worth bidding on.
+1470 upcoming lots tracked, 46 new today, 365 worth bidding on.
 
-## Best deals, next auctions (to 2027-01-05)
+## Best deals, next auctions (to 2027-01-06)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
@@ -11,11 +11,11 @@
 | Función Judicial EC-RJ-159107 | 2026-12-23 | Manabí/Manta | Casa | $38,655 | $39,347 | $49,558 | $3,935 | 90.5 |  |
 | Función Judicial EC-RJ-159243 | 2026-12-17 | Pichincha/Cayambe | Casa | $35,517 | $36,147 | $45,535 | $3,615 | 90.5 |  |
 | Función Judicial EC-RJ-159345 | 2026-12-21 | Sucumbíos/Lago Agrio | Casa | $12,708 | $12,947 | $16,293 | $1,295 | 90.5 |  |
-| BIESS BIESS-UIO-2026-0210 | 2026-12-15 | Pichincha/Quito | Departamento | $25,107 | $25,557 | $44,202 | $2,556 | 90.5 |  |
-| Función Judicial EC-RJ-159063 | 2026-12-15 | Bolívar/Guaranda | Casa | $16,858 | $17,167 | $21,613 | $1,717 | 87.5 | steep_or_risky_terrain |
-| Función Judicial EC-RJ-157835 | 2026-12-15 | Imbabura/Cotacachi | Terreno | $7,534 | $7,677 | $9,535 | $768 | 87.5 |  |
 | Función Judicial EC-RJ-158555 | 2026-12-18 | Loja/Loja | Terreno | $84,539 | $86,027 | $108,384 | $8,603 | 86.5 | no_basic_services |
 | Función Judicial EC-RJ-158905 | 2026-12-18 | Imbabura/Antonio Ante | Casa | $26,000 | $26,467 | $33,084 | $2,647 | 82.6 |  |
+| Función Judicial EC-RJ-159138 | 2026-12-18 | Sucumbíos/Lago Agrio | Terreno | $5,872 | $5,987 | $7,529 | $599 | 82.5 | steep_or_risky_terrain |
+| Función Judicial EC-RJ-158996 | 2026-12-18 | Pichincha/Quito | Casa | $69,093 | $69,627 | $77,508 | $6,963 | 79.5 | fractional_rights |
+| Función Judicial EC-RJ-158939 | 2026-12-16 | Sucumbíos/Lago Agrio | Finca | $338,484 | $343,577 | $433,954 | $34,358 | 79.5 | steep_or_risky_terrain |
 
 ## Best deals, all upcoming
 
