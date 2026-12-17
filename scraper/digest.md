@@ -1,8 +1,8 @@
-# Knockdown: daily digest 2026-12-16
+# Knockdown: daily digest 2026-12-17
 
-1474 upcoming lots tracked, 49 new today, 368 worth bidding on.
+1442 upcoming lots tracked, 11 new today, 361 worth bidding on.
 
-## Best deals, next auctions (to 2027-01-06)
+## Best deals, next auctions (to 2027-01-07)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
@@ -13,9 +13,9 @@
 | Función Judicial EC-RJ-159345 | 2026-12-21 | Sucumbíos/Lago Agrio | Casa | $12,708 | $12,947 | $16,293 | $1,295 | 90.5 |  |
 | Función Judicial EC-RJ-158555 | 2026-12-18 | Loja/Loja | Terreno | $84,539 | $86,027 | $108,384 | $8,603 | 86.5 | no_basic_services |
 | Función Judicial EC-RJ-158905 | 2026-12-18 | Imbabura/Antonio Ante | Casa | $26,000 | $26,467 | $33,084 | $2,647 | 82.6 |  |
-| Función Judicial EC-RJ-159138 | 2026-12-18 | Sucumbíos/Lago Agrio | Terreno | $5,872 | $5,987 | $7,529 | $599 | 82.5 | steep_or_risky_terrain |
+| Función Judicial EC-RJ-159138 | 2026-12-18 | Sucumbíos/Lago Agrio | Terreno | $5,872 | $5,987 | $7,444 | $599 | 82.5 | steep_or_risky_terrain |
+| Función Judicial EC-RJ-158624 | 2027-01-07 | Guayas/Balzar | Finca | $65,841 | $66,837 | $84,411 | $6,684 | 79.5 | steep_or_risky_terrain |
 | Función Judicial EC-RJ-158996 | 2026-12-18 | Pichincha/Quito | Casa | $69,093 | $69,627 | $77,508 | $6,963 | 79.5 | fractional_rights |
-| Función Judicial EC-RJ-158939 | 2026-12-16 | Sucumbíos/Lago Agrio | Finca | $338,484 | $343,577 | $433,954 | $34,358 | 79.5 | steep_or_risky_terrain |
 
 ## Best deals, all upcoming
 
@@ -36,16 +36,16 @@
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
-| Función Judicial EC-RJ-160034 | 2027-02-19 | Pastaza/Pastaza | Terreno | $76,776 | $78,127 | $93,291 | $7,813 | 83.3 |  |
-| Función Judicial EC-RJ-160049 | 2027-02-24 | Morona Santiago/Logroño | Finca | $39,375 | $39,977 | $50,481 | $3,998 | 74.5 | no_basic_services, no_access |
-| Función Judicial EC-RJ-160066 | 2027-01-22 | Azuay/Oña | Terreno | $18,121 | - | $17,037 | - | 71.8 |  |
-| Función Judicial EC-RJ-160056 | 2027-02-04 | Morona Santiago/Palora | Terreno | $25,414 | $25,617 | $26,066 | $2,562 | 70.5 |  |
-| Función Judicial EC-RJ-160051 | 2027-02-15 | Azuay/Cuenca | Casa | $82,972 | $83,607 | $85,100 | $8,361 | 63.5 |  |
-| Función Judicial EC-RJ-160039 | 2027-01-15 | Cotopaxi/Pangua | Casa | $8,400 | - | $6,562 | - | 62.5 | poor_condition |
-| Función Judicial EC-RJ-160046 | 2027-01-29 | Guayas/Milagro | Casa | $56,942 | $57,377 | $58,402 | $5,738 | 60.5 |  |
-| Función Judicial EC-RJ-160059 | 2027-02-19 | Pichincha/Quito | Casa | $47,120 | $47,487 | $48,328 | $4,749 | 60.5 |  |
-| BIESS BIESS-AZY-2026-0010 | 2027-01-15 | Santa Elena/La Libertad | Departamento | $161,849 | $163,477 | $248,999 | $16,348 | 60.5 |  |
-| BIESS BIESS-GYE-2026-0047 | 2027-02-16 | Guayas/Daule | Casa | $51,000 | $51,527 | $52,308 | $5,153 | 60.5 |  |
+| BIESS BIESS-AZY-2026-0010 | 2027-01-15 | Santa Elena/La Libertad | Departamento | $161,849 | $164,287 | $219,893 | $16,429 | 77.2 |  |
+| Banco del Pacífico 7199 | 2027-01-29 | Cotopaxi/Salcedo | Terreno | $56,262 | - | $54,099 | - | 62.5 |  |
+| BIESS BIESS-GYE-2026-0047 | 2027-02-16 | Guayas/Daule | Casa | $51,000 | $51,777 | $52,308 | $5,178 | 60.5 |  |
+| BIESS BIESS-GYE-2026-0082 | 2027-02-11 | Guayas/Daule | Casa | $94,301 | - | $72,539 | - | 35.5 |  |
+| BIESS BIESS-GYE-2026-0081 | 2027-01-22 | Guayas/Daule | Casa | $90,290 | - | $69,454 | - | 35.5 |  |
+| Banco del Pacífico 7234 | 2027-01-29 | Pichincha/Quito | Departamento | $110,624 | - | $85,096 | - | 35.5 |  |
+| Banco del Pacífico 7270 | 2027-01-22 | Imbabura/Ibarra | Departamento | $23,357 | - | $17,967 | - | 35.5 |  |
+| BIESS BIESS-UIO-2026-0230 | 2027-01-19 | Pichincha/Quito | Departamento | $67,432 | - | $45,779 | - | 34.8 |  |
+| Banco del Pacífico 7276 | 2027-01-22 | Imbabura/Ibarra | Inmueble | $39,522 | - | $30,401 | - | 22.5 |  |
+| Banco del Pacífico 7281 | 2027-01-27 | Guayas/Samborondon | Departamento | $206,254 | - | $138,825 | - | 20.5 | fractional_rights |
 
 ## Cheapest properties
 
