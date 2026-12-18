@@ -1,15 +1,15 @@
-# Knockdown: daily digest 2026-12-17
+# Knockdown: daily digest 2026-12-18
 
-1442 upcoming lots tracked, 11 new today, 361 worth bidding on.
+1397 upcoming lots tracked, 13 new today, 354 worth bidding on.
 
-## Best deals, next auctions (to 2027-01-07)
+## Best deals, next auctions (to 2027-01-08)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
+| Función Judicial EC-RJ-157863 | 2027-01-08 | Chimborazo/Pallatanga | Casa | $12,203 | $12,427 | $15,645 | $1,243 | 94.5 |  |
 | Función Judicial EC-RJ-158861 | 2026-12-22 | Tungurahua/Ambato | Casa | $16,101 | $16,397 | $20,643 | $1,640 | 92.5 |  |
 | Función Judicial EC-RJ-149801 | 2027-01-04 | El Oro/Las Lajas | Casa | $25,979 | $26,447 | $27,062 | $2,645 | 91.5 | poor_condition |
 | Función Judicial EC-RJ-159107 | 2026-12-23 | Manabí/Manta | Casa | $38,655 | $39,347 | $49,558 | $3,935 | 90.5 |  |
-| Función Judicial EC-RJ-159243 | 2026-12-17 | Pichincha/Cayambe | Casa | $35,517 | $36,147 | $45,535 | $3,615 | 90.5 |  |
 | Función Judicial EC-RJ-159345 | 2026-12-21 | Sucumbíos/Lago Agrio | Casa | $12,708 | $12,947 | $16,293 | $1,295 | 90.5 |  |
 | Función Judicial EC-RJ-158555 | 2026-12-18 | Loja/Loja | Terreno | $84,539 | $86,027 | $108,384 | $8,603 | 86.5 | no_basic_services |
 | Función Judicial EC-RJ-158905 | 2026-12-18 | Imbabura/Antonio Ante | Casa | $26,000 | $26,467 | $33,084 | $2,647 | 82.6 |  |
@@ -36,16 +36,16 @@
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
-| BIESS BIESS-AZY-2026-0010 | 2027-01-15 | Santa Elena/La Libertad | Departamento | $161,849 | $164,287 | $219,893 | $16,429 | 77.2 |  |
+| BIESS BIESS-UIO-2026-0234 | 2027-01-26 | Pichincha/Quito | Departamento | $23,630 | $24,057 | $45,039 | $2,406 | 90.5 |  |
+| BIESS BIESS-UIO-2026-0233 | 2027-02-17 | Esmeraldas/Atacames | Departamento | $35,681 | $36,227 | $44,203 | $3,623 | 71.6 |  |
+| BIESS BIESS-UIO-2026-0231 | 2027-01-25 | Pichincha/Quito | Casa | $39,577 | $39,887 | $60,887 | $3,989 | 63.5 |  |
 | Banco del Pacífico 7199 | 2027-01-29 | Cotopaxi/Salcedo | Terreno | $56,262 | - | $54,099 | - | 62.5 |  |
-| BIESS BIESS-GYE-2026-0047 | 2027-02-16 | Guayas/Daule | Casa | $51,000 | $51,777 | $52,308 | $5,178 | 60.5 |  |
+| BIESS BIESS-UIO-2026-0232 | 2027-02-15 | Pichincha/Quito | Casa | $67,494 | $68,517 | $103,837 | $6,852 | 60.5 |  |
 | BIESS BIESS-GYE-2026-0082 | 2027-02-11 | Guayas/Daule | Casa | $94,301 | - | $72,539 | - | 35.5 |  |
 | BIESS BIESS-GYE-2026-0081 | 2027-01-22 | Guayas/Daule | Casa | $90,290 | - | $69,454 | - | 35.5 |  |
 | Banco del Pacífico 7234 | 2027-01-29 | Pichincha/Quito | Departamento | $110,624 | - | $85,096 | - | 35.5 |  |
 | Banco del Pacífico 7270 | 2027-01-22 | Imbabura/Ibarra | Departamento | $23,357 | - | $17,967 | - | 35.5 |  |
-| BIESS BIESS-UIO-2026-0230 | 2027-01-19 | Pichincha/Quito | Departamento | $67,432 | - | $45,779 | - | 34.8 |  |
-| Banco del Pacífico 7276 | 2027-01-22 | Imbabura/Ibarra | Inmueble | $39,522 | - | $30,401 | - | 22.5 |  |
-| Banco del Pacífico 7281 | 2027-01-27 | Guayas/Samborondon | Departamento | $206,254 | - | $138,825 | - | 20.5 | fractional_rights |
+| BIESS BIESS-UIO-2026-0230 | 2027-01-19 | Pichincha/Quito | Departamento | $67,432 | - | $45,635 | - | 34.6 |  |
 
 ## Cheapest properties
 
