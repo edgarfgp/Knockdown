@@ -1,8 +1,8 @@
-# Knockdown: daily digest 2026-12-19
+# Knockdown: daily digest 2026-12-20
 
-1380 upcoming lots tracked, 112 new today, 353 worth bidding on.
+1431 upcoming lots tracked, 158 new today, 369 worth bidding on.
 
-## Best deals, next auctions (to 2027-01-09)
+## Best deals, next auctions (to 2027-01-10)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
@@ -14,7 +14,7 @@
 | Función Judicial EC-RJ-158624 | 2027-01-07 | Guayas/Balzar | Finca | $65,841 | $66,837 | $84,411 | $6,684 | 79.5 | steep_or_risky_terrain |
 | BIESS BIESS-UIO-2026-0198 | 2026-12-23 | Pichincha/Quito | Departamento | $44,822 | $45,167 | $62,626 | $4,517 | 75.7 |  |
 | Función Judicial EC-RJ-158246 | 2026-12-22 | Cañar/Cañar | Terreno | $9,686 | $9,767 | $9,961 | $977 | 73.8 |  |
-| Función Judicial EC-RJ-159194 | 2026-12-21 | Morona Santiago/Morona | Terreno | $158,962 | $160,167 | $165,746 | $16,017 | 70.3 |  |
+| Función Judicial EC-RJ-159194 | 2026-12-21 | Morona Santiago/Morona | Terreno | $158,962 | $160,167 | $165,746 | $16,017 | 71.3 |  |
 | Función Judicial EC-RJ-159369 | 2027-01-07 | Imbabura/Cotacachi | Casa | $318,909 | $321,317 | $327,086 | $32,132 | 64.5 |  |
 
 ## Best deals, all upcoming
@@ -26,26 +26,26 @@
 | Función Judicial EC-RJ-159095 | 2027-01-15 | Imbabura/San Miguel De Urcuqui | Casa | $13,378 | $13,627 | $17,151 | $1,363 | 94.5 |  |
 | Función Judicial EC-RJ-159505 | 2027-01-19 | Carchi/Montufar | Casa | $38,484 | $39,167 | $49,339 | $3,917 | 94.5 |  |
 | Función Judicial EC-RJ-158861 | 2026-12-22 | Tungurahua/Ambato | Casa | $16,101 | $16,397 | $20,643 | $1,640 | 92.5 |  |
-| Función Judicial EC-RJ-159577 | 2027-01-20 | Imbabura/Cotacachi | Casa | $12,148 | $12,377 | $15,574 | $1,238 | 92.5 |  |
 | Función Judicial EC-RJ-159435 | 2027-01-15 | Los Ríos/Ventanas | Casa | $4,817 | $4,917 | $6,175 | $492 | 92.5 |  |
 | Función Judicial EC-RJ-159676 | 2027-01-20 | Azuay/Cuenca | Casa | $3,008 | $3,077 | $3,857 | $308 | 92.5 |  |
 | Función Judicial EC-RJ-149801 | 2027-01-04 | El Oro/Las Lajas | Casa | $25,979 | $26,447 | $27,062 | $2,645 | 91.5 | poor_condition |
 | Función Judicial EC-RJ-159725 | 2027-01-29 | Morona Santiago/Morona | Terreno | $6,277 | $6,397 | $8,048 | $640 | 91.5 |  |
+| Función Judicial EC-RJ-159267 | 2027-01-21 | Chimborazo/Riobamba | Casa | $50,850 | $51,757 | $65,193 | $5,176 | 90.5 |  |
 
 ## New today (best first)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
-| BIESS BIESS-UIO-2026-0234 | 2027-01-26 | Pichincha/Quito | Departamento | $23,630 | $24,057 | $44,843 | $2,406 | 90.5 |  |
+| Función Judicial EC-RJ-160130 | 2027-02-19 | Imbabura/Pimampiro | Casa | $15,248 | $15,527 | $19,549 | $1,553 | 85.5 | steep_or_risky_terrain |
 | Función Judicial EC-RJ-160167 | 2027-02-26 | Pastaza/Pastaza | Terreno | $6,752 | $6,817 | $7,575 | $682 | 72.5 | fractional_rights |
-| BIESS BIESS-UIO-2026-0233 | 2027-02-17 | Esmeraldas/Atacames | Departamento | $35,681 | $36,227 | $44,203 | $3,623 | 71.6 |  |
 | Función Judicial EC-RJ-160095 | 2027-02-02 | Carchi/Tulcan | Terreno | $7,984 | - | $7,047 | - | 70.0 |  |
-| Función Judicial EC-RJ-160217 | 2027-03-10 | Cotopaxi/Latacunga | Casa | $39,579 | - | $34,995 | - | 68.2 |  |
+| Función Judicial EC-RJ-160222 | 2027-04-19 | Imbabura/Antonio Ante | Casa | $29,595 | - | $24,663 | - | 69.5 | poor_condition |
 | Función Judicial EC-RJ-160134 | 2027-02-26 | Zamora Chinchipe/Paquisha | Casa | $50,380 | $50,767 | $51,672 | $5,077 | 67.5 |  |
+| Función Judicial EC-RJ-160217 | 2027-03-10 | Cotopaxi/Latacunga | Casa | $39,579 | - | $32,706 | - | 65.9 |  |
 | Función Judicial EC-RJ-160076 | 2027-01-31 | Guayas/Milagro | Casa | $18,610 | - | $17,895 | - | 65.5 |  |
-| BIESS BIESS-UIO-2026-0231 | 2027-01-25 | Pichincha/Quito | Casa | $39,577 | $39,887 | $60,887 | $3,989 | 63.5 |  |
-| Función Judicial EC-RJ-160073 | 2027-01-26 | El Oro/Machala | Casa | $114,678 | $115,547 | $117,618 | $11,555 | 63.5 |  |
-| Función Judicial EC-RJ-160105 | 2027-02-02 | Bolívar/Guaranda | Terreno | $1,951 | - | $1,697 | - | 62.9 |  |
+| Función Judicial EC-RJ-160162 | 2027-03-02 | Loja/Loja | Casa | $104,001 | - | $89,201 | - | 64.9 | occupied |
+| Función Judicial EC-RJ-160129 | 2027-03-05 | Imbabura/Cotacachi | Terreno | $131,568 | - | $126,508 | - | 64.5 |  |
+| Función Judicial EC-RJ-160178 | 2027-02-26 | Loja/Calvas | Casa | $26,316 | $26,527 | $26,991 | $2,653 | 64.5 |  |
 
 ## Cheapest properties
 
