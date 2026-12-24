@@ -1,20 +1,20 @@
-# Knockdown: daily digest 2026-12-23
+# Knockdown: daily digest 2026-12-24
 
-1429 upcoming lots tracked, 104 new today, 370 worth bidding on.
+1428 upcoming lots tracked, 11 new today, 370 worth bidding on.
 
-## Best deals, next auctions (to 2027-01-13)
+## Best deals, next auctions (to 2027-01-14)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
 | Función Judicial EC-RJ-158817 | 2027-01-13 | Tungurahua/Ambato | Casa | $47,080 | $47,917 | $60,359 | $4,792 | 96.5 |  |
 | Función Judicial EC-RJ-157863 | 2027-01-08 | Chimborazo/Pallatanga | Casa | $12,203 | $12,427 | $15,645 | $1,243 | 94.5 |  |
 | Función Judicial EC-RJ-149801 | 2027-01-04 | El Oro/Las Lajas | Casa | $25,979 | $26,447 | $27,062 | $2,645 | 91.5 | poor_condition |
-| Función Judicial EC-RJ-159107 | 2026-12-23 | Manabí/Manta | Casa | $38,655 | $39,347 | $49,558 | $3,935 | 90.5 |  |
+| BIESS BIESS-GYE-2026-0041 | 2027-01-12 | Guayas/Guayaquil | Departamento | $13,776 | $14,027 | $26,492 | $1,403 | 90.5 |  |
 | Función Judicial EC-RJ-159390 | 2027-01-12 | Guayas/Empalme | Casa | $21,027 | $21,407 | $21,903 | $2,141 | 85.5 | poor_condition |
 | Función Judicial EC-RJ-159406 | 2027-01-12 | Carchi/Bolivar | Terreno | $112,288 | $114,267 | $143,959 | $11,427 | 82.5 | steep_or_risky_terrain |
+| BIESS BIESS-UIO-2026-0224 | 2027-01-14 | Pichincha/Quito | Departamento | $32,539 | $33,117 | $49,623 | $3,312 | 81.8 |  |
 | Función Judicial EC-RJ-158624 | 2027-01-07 | Guayas/Balzar | Finca | $65,841 | $66,837 | $84,411 | $6,684 | 79.5 | steep_or_risky_terrain |
 | Función Judicial EC-RJ-159707 | 2027-01-11 | Los Ríos/Babahoyo | Terreno | $111,517 | $112,367 | $114,376 | $11,237 | 77.5 |  |
-| BIESS BIESS-UIO-2026-0198 | 2026-12-23 | Pichincha/Quito | Departamento | $44,822 | $45,167 | $62,626 | $4,517 | 75.7 |  |
 | Función Judicial EC-RJ-158952 | 2027-01-12 | Azuay/Cuenca | Casa | $35,101 | $35,377 | $36,001 | $3,538 | 70.5 |  |
 
 ## Best deals, all upcoming
@@ -36,16 +36,16 @@
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
-| Función Judicial EC-RJ-160282 | 2027-02-17 | Esmeraldas/Muisne | Casa | $17,910 | $18,237 | $22,962 | $1,824 | 92.5 |  |
-| Función Judicial EC-RJ-160302 | 2027-02-05 | Bolívar/Chimbo | Terreno | $3,712 | $3,787 | $4,760 | $379 | 82.5 | steep_or_risky_terrain |
-| Función Judicial EC-RJ-160257 | 2027-03-01 | Imbabura/Otavalo | Casa | $47,104 | - | $41,188 | - | 68.7 |  |
-| Función Judicial EC-RJ-160298 | 2027-02-18 | Cotopaxi/Latacunga | Casa | $31,919 | $32,167 | $32,737 | $3,217 | 67.5 |  |
-| Función Judicial EC-RJ-160295 | 2027-02-18 | Imbabura/Ibarra | Casa | $46,947 | - | $38,521 | - | 66.8 |  |
-| Función Judicial EC-RJ-160322 | 2027-02-05 | Loja/Loja | Casa | $31,298 | $31,547 | $32,100 | $3,155 | 66.5 |  |
-| Función Judicial EC-RJ-160317 | 2027-02-26 | Carchi/Tulcan | Casa | $117,561 | - | $113,040 | - | 65.5 |  |
-| Función Judicial EC-RJ-160318 | 2027-02-26 | Carchi/Tulcan | Casa | $56,829 | - | $54,643 | - | 65.5 |  |
-| Función Judicial EC-RJ-160319 | 2027-02-26 | Tungurahua/Pelileo | Casa | $15,895 | - | $15,283 | - | 65.5 |  |
-| Función Judicial EC-RJ-160244 | 2027-01-29 | Los Ríos/Quinsaloma | Terreno | $6,427 | - | $6,180 | - | 64.5 |  |
+| BIESS BIESS-GYE-2026-0012 | 2027-03-03 | Guayas/Daule | Casa | $77,201 | $78,367 | $79,181 | $7,837 | 60.5 |  |
+| BIESS BIESS-UIO-2026-0238 | 2027-01-28 | Napo/Tena | Casa | $31,680 | $32,167 | $32,493 | $3,217 | 60.5 |  |
+| BIESS BIESS-UIO-2026-0237 | 2027-01-28 | Napo/Tena | Casa | $24,958 | $25,157 | $38,397 | $2,516 | 60.5 |  |
+| BIESS BIESS-GYE-2026-0006 | 2027-03-03 | Guayas/Durán | Casa | $16,414 | $16,547 | $25,253 | $1,655 | 60.5 |  |
+| BIESS BIESS-GYE-2026-0086 | 2027-02-16 | Guayas/Guayaquil | Departamento | $90,932 | - | $60,303 | - | 37.2 |  |
+| BIESS BIESS-UIO-2026-0236 | 2027-02-05 | Pichincha/Rumiñahui | Casa | $100,309 | - | $77,161 | - | 35.5 |  |
+| BIESS BIESS-GYE-2026-0085 | 2027-02-11 | Guayas/Daule | Casa | $82,979 | - | $63,830 | - | 35.5 |  |
+| BIESS BIESS-GYE-2026-0088 | 2027-02-22 | Guayas/Daule | Casa | $120,127 | - | $92,405 | - | 35.5 |  |
+| BIESS BIESS-GYE-2026-0087 | 2027-02-22 | Guayas/Guayaquil | Casa | $63,382 | - | $48,755 | - | 35.5 |  |
+| Banco del Pacífico 7324 | 2027-01-29 | Esmeraldas/Esmeraldas | Terreno | $1,041,074 | - | $800,826 | - | 32.5 |  |
 
 ## Cheapest properties
 
