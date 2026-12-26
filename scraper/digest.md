@@ -1,8 +1,8 @@
-# Knockdown: daily digest 2026-12-25
+# Knockdown: daily digest 2026-12-26
 
-1430 upcoming lots tracked, 11 new today, 372 worth bidding on.
+1430 upcoming lots tracked, 3 new today, 372 worth bidding on.
 
-## Best deals, next auctions (to 2027-01-15)
+## Best deals, next auctions (to 2027-01-16)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
@@ -37,15 +37,8 @@
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
 | BIESS BIESS-GYE-2025-0055 | 2027-02-15 | Guayas/Guayaquil | Casa | $99,289 | $100,787 | $101,834 | $10,079 | 63.5 |  |
-| BIESS BIESS-UIO-2026-0238 | 2027-01-28 | Napo/Tena | Casa | $31,680 | $32,167 | $32,493 | $3,217 | 60.5 |  |
-| BIESS BIESS-UIO-2026-0237 | 2027-01-28 | Napo/Tena | Casa | $24,958 | $25,157 | $38,397 | $2,516 | 60.5 |  |
-| BIESS BIESS-GYE-2026-0006 | 2027-03-03 | Guayas/Durán | Casa | $16,414 | $16,547 | $25,253 | $1,655 | 60.5 |  |
 | BIESS BIESS-GYE-2026-0090 | 2027-03-04 | Guayas/Guayaquil | Casa | $20,215 | $20,737 | $23,325 | $2,074 | 60.5 |  |
 | BIESS BIESS-GYE-2026-0089 | 2027-03-09 | Guayas/Daule | Casa | $44,090 | $45,207 | $50,873 | $4,521 | 60.5 |  |
-| BIESS BIESS-GYE-2026-0086 | 2027-02-16 | Guayas/Guayaquil | Departamento | $90,932 | - | $60,303 | - | 37.2 |  |
-| BIESS BIESS-GYE-2026-0088 | 2027-02-22 | Guayas/Daule | Casa | $120,127 | - | $92,405 | - | 35.5 |  |
-| BIESS BIESS-GYE-2026-0087 | 2027-02-22 | Guayas/Guayaquil | Casa | $63,382 | - | $48,755 | - | 35.5 |  |
-| Banco del Pacífico 7324 | 2027-01-29 | Esmeraldas/Esmeraldas | Inmueble | $1,041,074 | - | $800,826 | - | 22.5 |  |
 
 ## Cheapest properties
 
