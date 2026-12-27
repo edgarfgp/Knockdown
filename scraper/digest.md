@@ -1,8 +1,8 @@
-# Knockdown: daily digest 2026-12-26
+# Knockdown: daily digest 2026-12-27
 
-1430 upcoming lots tracked, 3 new today, 372 worth bidding on.
+1430 upcoming lots tracked, 0 new today, 372 worth bidding on.
 
-## Best deals, next auctions (to 2027-01-16)
+## Best deals, next auctions (to 2027-01-17)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
@@ -34,11 +34,7 @@
 
 ## New today (best first)
 
-| Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
-|---|---|---|---|---|---|---|---|---|---|
-| BIESS BIESS-GYE-2025-0055 | 2027-02-15 | Guayas/Guayaquil | Casa | $99,289 | $100,787 | $101,834 | $10,079 | 63.5 |  |
-| BIESS BIESS-GYE-2026-0090 | 2027-03-04 | Guayas/Guayaquil | Casa | $20,215 | $20,737 | $23,325 | $2,074 | 60.5 |  |
-| BIESS BIESS-GYE-2026-0089 | 2027-03-09 | Guayas/Daule | Casa | $44,090 | $45,207 | $50,873 | $4,521 | 60.5 |  |
+None.
 
 ## Cheapest properties
 
