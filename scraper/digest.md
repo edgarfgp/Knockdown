@@ -1,8 +1,8 @@
-# Knockdown: daily digest 2026-12-27
+# Knockdown: daily digest 2026-12-28
 
 1430 upcoming lots tracked, 0 new today, 372 worth bidding on.
 
-## Best deals, next auctions (to 2027-01-17)
+## Best deals, next auctions (to 2027-01-18)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
