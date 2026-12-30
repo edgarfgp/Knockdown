@@ -1,8 +1,8 @@
-# Knockdown: daily digest 2026-12-29
+# Knockdown: daily digest 2026-12-30
 
-1422 upcoming lots tracked, 0 new today, 370 worth bidding on.
+1418 upcoming lots tracked, 0 new today, 369 worth bidding on.
 
-## Best deals, next auctions (to 2027-01-19)
+## Best deals, next auctions (to 2027-01-20)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
@@ -10,12 +10,12 @@
 | Función Judicial EC-RJ-157863 | 2027-01-08 | Chimborazo/Pallatanga | Casa | $12,203 | $12,427 | $15,645 | $1,243 | 94.5 |  |
 | Función Judicial EC-RJ-159095 | 2027-01-15 | Imbabura/San Miguel De Urcuqui | Casa | $13,378 | $13,627 | $17,151 | $1,363 | 94.5 |  |
 | Función Judicial EC-RJ-159505 | 2027-01-19 | Carchi/Montufar | Casa | $38,484 | $39,167 | $49,339 | $3,917 | 94.5 |  |
+| Función Judicial EC-RJ-159577 | 2027-01-20 | Imbabura/Cotacachi | Casa | $12,148 | $12,377 | $15,574 | $1,238 | 92.5 |  |
 | Función Judicial EC-RJ-159435 | 2027-01-15 | Los Ríos/Ventanas | Casa | $4,817 | $4,917 | $6,175 | $492 | 92.5 |  |
+| Función Judicial EC-RJ-159676 | 2027-01-20 | Azuay/Cuenca | Casa | $3,008 | $3,077 | $3,857 | $308 | 92.5 |  |
 | Función Judicial EC-RJ-149801 | 2027-01-04 | El Oro/Las Lajas | Casa | $25,979 | $26,447 | $27,062 | $2,645 | 91.5 | poor_condition |
 | BIESS BIESS-GYE-2026-0064 | 2027-01-19 | Guayas/Guayaquil | Departamento | $16,064 | $16,637 | $23,169 | $1,664 | 90.5 |  |
 | BIESS BIESS-GYE-2026-0041 | 2027-01-12 | Guayas/Guayaquil | Departamento | $13,776 | $14,027 | $26,492 | $1,403 | 90.5 |  |
-| Función Judicial EC-RJ-159531 | 2027-01-19 | Bolívar/Guaranda | Casa | $31,949 | $32,517 | $40,960 | $3,252 | 87.5 | steep_or_risky_terrain |
-| Función Judicial EC-RJ-159535 | 2027-01-19 | Bolívar/Guaranda | Terreno | $13,509 | $13,757 | $17,319 | $1,376 | 86.8 |  |
 
 ## Best deals, all upcoming
 
