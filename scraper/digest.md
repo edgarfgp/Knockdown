@@ -1,8 +1,8 @@
-# Knockdown: daily digest 2026-12-30
+# Knockdown: daily digest 2026-12-31
 
-1418 upcoming lots tracked, 0 new today, 369 worth bidding on.
+1405 upcoming lots tracked, 4 new today, 368 worth bidding on.
 
-## Best deals, next auctions (to 2027-01-20)
+## Best deals, next auctions (to 2027-01-21)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
@@ -14,8 +14,8 @@
 | Función Judicial EC-RJ-159435 | 2027-01-15 | Los Ríos/Ventanas | Casa | $4,817 | $4,917 | $6,175 | $492 | 92.5 |  |
 | Función Judicial EC-RJ-159676 | 2027-01-20 | Azuay/Cuenca | Casa | $3,008 | $3,077 | $3,857 | $308 | 92.5 |  |
 | Función Judicial EC-RJ-149801 | 2027-01-04 | El Oro/Las Lajas | Casa | $25,979 | $26,447 | $27,062 | $2,645 | 91.5 | poor_condition |
+| Función Judicial EC-RJ-159267 | 2027-01-21 | Chimborazo/Riobamba | Casa | $50,850 | $51,757 | $65,193 | $5,176 | 90.5 |  |
 | BIESS BIESS-GYE-2026-0064 | 2027-01-19 | Guayas/Guayaquil | Departamento | $16,064 | $16,637 | $23,169 | $1,664 | 90.5 |  |
-| BIESS BIESS-GYE-2026-0041 | 2027-01-12 | Guayas/Guayaquil | Departamento | $13,776 | $14,027 | $26,492 | $1,403 | 90.5 |  |
 
 ## Best deals, all upcoming
 
@@ -34,7 +34,12 @@
 
 ## New today (best first)
 
-None.
+| Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
+|---|---|---|---|---|---|---|---|---|---|
+| BIESS BIESS-GYE-2026-0092 | 2027-03-04 | Guayas/Durán | Casa | $79,272 | - | $60,978 | - | 35.5 |  |
+| BIESS BIESS-GYE-2026-0091 | 2027-03-09 | Guayas/Guayaquil | Casa | $71,476 | - | $54,982 | - | 35.5 |  |
+| Banco del Pacífico 7341 | 2027-02-05 | Guayas/Daule | Terreno | $107,909 | - | $83,007 | - | 32.5 |  |
+| Banco del Pacífico 7334 | 2027-02-04 | Chimborazo/Guano | Terreno | $166,201 | - | $102,278 | - | 27.5 |  |
 
 ## Cheapest properties
 
