@@ -19,6 +19,8 @@ jobs:
     concurrency: { group: knockdown-scrape, cancel-in-progress: false }   # one refresh at a time; code pushes don't wait for it
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    outputs:
+      stale: ${{ steps.freshness.outputs.stale }}
     env:
       NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}   # optional: phone push via the ntfy app
     defaults:
@@ -60,12 +62,34 @@ jobs:
           git pull --rebase --autostash -X theirs origin main
           git push
 
+      - name: Record freshness status
+        id: freshness
+        if: always()
+        run: |
+          if [ -s warn.md ]; then
+            cat warn.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -s stale.flag ]; then
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Phone notification (ntfy)
         if: ${{ (success() || failure()) && env.NTFY_TOPIC != '' }}
         env:
           JOB_STATUS: ${{ job.status }}
         run: |
           if [ "$JOB_STATUS" = "success" ]; then
+            if [ -s warn.md ]; then
+              TAGS="warning"
+              TITLE="Knockdown WARNING: scrape degraded"
+              if [ -s stale.flag ]; then
+                TAGS="rotating_light"
+                TITLE="Knockdown ALERT: stale source"
+              fi
+              head -c 3500 warn.md | curl -s -H "Title: $TITLE" -H "Priority: high" -H "Tags: $TAGS" -H "Markdown: yes" --data-binary @- "https://ntfy.sh/$NTFY_TOPIC"
+            fi
             if [ -s digest.md ]; then
               head -c 3500 digest.md | curl -s -H "Title: Knockdown daily digest" -H "Markdown: yes" --data-binary @- "https://ntfy.sh/$NTFY_TOPIC"
             fi
@@ -119,3 +143,13 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@v5
+
+  freshness:
+    needs: [scrape, deploy]
+    if: ${{ always() && needs.scrape.outputs.stale == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail workflow on repeated stale source
+        run: |
+          echo "::error::One or more auction sources failed to fetch listings for 2+ consecutive runs. Healthy sources were still deployed; check the scrape job summary."
+          exit 1

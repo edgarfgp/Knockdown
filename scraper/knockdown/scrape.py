@@ -137,66 +137,131 @@ async def _wait_change(page: "Page", before: str, timeout=25000):
     return False
 
 
+async def _click_if_present(page: "Page", selector: str) -> bool:
+    """Click a visible element in-page so RichFaces AJAX re-renders and preloader overlays don't break Playwright clicks."""
+    return await page.evaluate(
+        """sel => {
+            const el = document.querySelector(sel);
+            if (!el) return false;
+            const st = getComputedStyle(el);
+            if (st.display === 'none' || st.visibility === 'hidden') return false;
+            el.click();
+            return true;
+        }""",
+        selector,
+    )
+
+
+async def _open_listings_view(page: "Page") -> tuple[str, list[list[str]]]:
+    """Load the judicial portal, open the filtered province view, and return (selector, options)."""
+    last_err: Exception | None = None
+    for attempt in range(4):
+        try:
+            await page.goto(BASE, wait_until="load", timeout=60000)
+            await page.wait_for_function(
+                "!!document.getElementById('mapIcon') && typeof go_pichincha === 'function'",
+                timeout=30000,
+            )
+            await _click_if_present(page, "#mapIcon")
+            await _settle(page, 1500)
+            await page.evaluate("go_pichincha()")  # any province opens the filtered view
+            await page.wait_for_function(
+                """() => [...document.querySelectorAll('select')]
+                         .some(x => [...x.options].some(o => o.value === 'ECU01'))""",
+                timeout=30000,
+            )
+            await _settle(page, 1000)
+            sel = await _province_selector(page)
+            if not sel:
+                raise RuntimeError("province selector did not render")
+            options = await page.eval_on_selector_all(
+                f"{sel} option", "os=>os.filter(o=>o.value).map(o=>[o.value,o.textContent.trim()])",
+            )
+            if not options:
+                raise RuntimeError("province selector had no options")
+            return sel, options
+        except Exception as e:  # noqa: BLE001
+            last_err = e
+            log.warning("listings open attempt %d failed: %s", attempt + 1, str(e).splitlines()[0][:120])
+            await asyncio.sleep(5 * (attempt + 1))
+    raise RuntimeError(f"could not open judicial listings view: {last_err}")
+
+
+async def _scrape_province(page: "Page", sel: str, code: str, name: str, out: dict[str, dict]) -> int:
+    """Scrape all pages for one province into `out`. Returns number of pages scraped."""
+    from playwright.async_api import TimeoutError as PWTimeout
+    current = await page.eval_on_selector(sel, "s => s.value")
+    if current != code:
+        before = await _table_sig(page)
+        await page.select_option(sel, code, timeout=30000)
+        await _wait_change(page, before, 15000)
+        await _settle(page)
+    try:  # make sure the table now belongs to this province
+        await page.wait_for_function(
+            """n=>{const b=document.body.innerText; if(b.includes('No existen Remates')) return true;
+                   const r=document.getElementById('tablaResultados:0'); return r&&r.innerText.includes(n)}""",
+            arg=name.split()[0], timeout=20000)
+    except PWTimeout:
+        log.warning("%s: table did not refresh, skipping", name)
+        return 0
+    # the data scroller keeps the previous province's page index: rewind to page 1 via JS click
+    before = await _table_sig(page)
+    if await _click_if_present(page, "a[id='tablaResultados:down_ds_f']"):
+        await _wait_change(page, before, 15000)
+    pageno, seen_sigs = 1, set()
+    while True:
+        html_ = await page.content()
+        if "No existen Remates" in html_:
+            break
+        rows = parse_rows(html_)
+        sig = "|".join(r["code"] for r in rows)
+        if not rows or sig in seen_sigs:
+            break
+        seen_sigs.add(sig)
+        for r in rows:
+            out[r["code"]] = r
+        before = await _table_sig(page)
+        if not await _click_if_present(page, "a[id='tablaResultados:down_ds_next']"):
+            break
+        if not await _wait_change(page, before):
+            break
+        pageno += 1
+    return pageno
+
+
 async def scrape_listings(provinces: list[str] | None = None, headless=True) -> list[dict]:
     """Return every listed lot across all provinces (or the given ECUxx codes)."""
-    from playwright.async_api import async_playwright, TimeoutError as PWTimeout
+    from playwright.async_api import async_playwright
     out: dict[str, dict] = {}
+    failed_provs: list[str] = []
     async with async_playwright() as p:
         browser = await _launch(p, headless)
         page = await browser.new_page()
-        await page.goto(BASE, wait_until="networkidle")
-        await page.click("#mapIcon")
-        await _settle(page, 1500)
-        await page.evaluate("go_pichincha()")  # any province opens the filtered view
-        await _settle(page, 2000)
-        sel = await _province_selector(page)
-        options = await page.eval_on_selector_all(
-            f"{sel} option", "os=>os.filter(o=>o.value).map(o=>[o.value,o.textContent.trim()])")
+        sel, options = await _open_listings_view(page)
         for code, name in options:
             if provinces and code not in provinces:
                 continue
-            before = await _table_sig(page)
-            await page.select_option(sel, code)
-            await _wait_change(page, before, 15000)
-            await _settle(page)
-            try:  # make sure the table now belongs to this province
-                await page.wait_for_function(
-                    """n=>{const b=document.body.innerText; if(b.includes('No existen Remates')) return true;
-                           const r=document.getElementById('tablaResultados:0'); return r&&r.innerText.includes(n)}""",
-                    arg=name.split()[0], timeout=20000)
-            except PWTimeout:
-                log.warning("%s: table did not refresh, skipping", name)
-                continue
-            # the data scroller keeps the previous province's page index: rewind to page 1
-            first = await page.query_selector("a[id='tablaResultados:down_ds_f']")
-            if first:
-                before = await _table_sig(page)
-                await first.click()
-                await _wait_change(page, before, 15000)
-            pageno, seen_sigs = 1, set()
-            while True:
-                html_ = await page.content()
-                if "No existen Remates" in html_:
+            for attempt in range(2):
+                try:
+                    sel = await _province_selector(page) or sel
+                    pageno = await _scrape_province(page, sel, code, name, out)
+                    log.info("%s: %d pages, total lots so far %d", name, pageno, len(out))
+                    sel = await _province_selector(page) or sel
                     break
-                rows = parse_rows(html_)
-                sig = "|".join(r["code"] for r in rows)
-                if not rows or sig in seen_sigs:
-                    break
-                seen_sigs.add(sig)
-                for r in rows:
-                    out[r["code"]] = r
-                nxt = await page.query_selector("a[id='tablaResultados:down_ds_next']")
-                if not nxt:
-                    break
-                before = await _table_sig(page)
-                await nxt.click()
-                if not await _wait_change(page, before):
-                    break
-                pageno += 1
-            log.info("%s: %d pages, total lots so far %d", name, pageno, len(out))
-            # re-resolve selector (ids can be re-rendered)
-            sel = await _province_selector(page) or sel
+                except Exception as e:  # noqa: BLE001
+                    log.warning("%s attempt %d failed: %s", name, attempt + 1, str(e).splitlines()[0][:120])
+                    if attempt == 0:
+                        try:
+                            sel, _ = await _open_listings_view(page)
+                        except Exception as reopen_err:  # noqa: BLE001
+                            log.warning("listings reopen failed: %s", str(reopen_err).splitlines()[0][:120])
+                    else:
+                        failed_provs.append(name)
         await browser.close()
+    if failed_provs:
+        log.warning("judicial: %d provinces failed after retry: %s", len(failed_provs), ", ".join(failed_provs))
+    if not out and (not provinces or failed_provs):
+        raise RuntimeError(f"judicial scrape returned 0 lots ({len(failed_provs)} provinces failed)")
     return list(out.values())
 
 

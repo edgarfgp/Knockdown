@@ -85,6 +85,18 @@ class TestEnrich(unittest.TestCase):
         h2 = enrich.heuristic("Propiedad con local comercial en planta baja", "Edificio")
         self.assertIn("commercial_potential", h2["positives"])
 
+    def test_hectare_decimal_vs_m2_thousands(self):
+        # 3-decimal cadastral hectares like "2.666 hectáreas" = 26,660 m2 (not 26.66M m2)
+        h = enrich.heuristic("Predio rural con una superficie de 2.666 hectáreas y riego", "Terreno")
+        self.assertAlmostEqual(h["land_m2"], 26660.0)
+        h4 = enrich.heuristic("Finca de 14.8730 hectáreas sin construcciones", "Finca")
+        self.assertAlmostEqual(h4["land_m2"], 148730.0)
+        h_comma = enrich.heuristic("Predio rural con una superficie de 50,85 hectáreas", "Finca")
+        self.assertAlmostEqual(h_comma["land_m2"], 508500.0)
+        # m2 keeps dot-thousands grouping
+        h_m2 = enrich.heuristic("Terreno con una superficie de 1.500 m2", "Terreno")
+        self.assertAlmostEqual(h_m2["land_m2"], 1500.0)
+
 
 class TestBidAndScore(unittest.TestCase):
     def test_thin_suggested_never_exceeds_max_bid(self):
@@ -127,6 +139,10 @@ class TestGeo(unittest.TestCase):
         c_north = geo.coords_in_text("Coordenadas GPS: 0.9600, 79.6500", near=(0.96, -79.65))
         self.assertIsNotNone(c_north)
         self.assertGreater(c_north[0], 0)
+
+    def test_canton_alias(self):
+        self.assertEqual(geo.norm_canton("CHORDELEC"), "chordeleg")
+        self.assertEqual(geo.norm_canton("QUITO"), "QUITO")
 
 
 class TestReportAndSchema(unittest.TestCase):
@@ -293,16 +309,66 @@ class TestCircuitBreakerAndResilience(unittest.TestCase):
 
     def test_baseline_counts_combines_previous_json_and_recent_ok_runs(self):
         con = db.connect(":memory:")
-        db.record_run(con, "judicial", fetched=1400, upcoming=1380, status="ok")
-        db.record_run(con, "judicial", fetched=1420, upcoming=1400, status="ok")
+        # Legacy pre-doc_deadline-filter ok row (detail=None) is ignored once we filter open lots
+        db.record_run(con, "cfn", fetched=None, upcoming=80, status="ok", detail=None)
+        db.record_run(con, "judicial", fetched=None, upcoming=1380, status="ok", detail="open")
+        db.record_run(con, "judicial", fetched=None, upcoming=1400, status="ok", detail="open")
         db.record_run(con, "judicial", fetched=100, upcoming=50, status="tripped")
         with tempfile.TemporaryDirectory() as tmp:
             with open(os.path.join(tmp, "lots.json"), "w", encoding="utf-8") as fh:
-                json.dump([{"source": "judicial"}] * 200 + [{"source": "cfn"}] * 80, fh)
-            base = health.baseline_counts(con, tmp)
-        # Takes max(200, median(1380, 1400)=1390) for judicial, and 80 from lots.json for cfn
+                json.dump(
+                    [{"source": "judicial", "auction_date": "2027-01-15"}] * 200
+                    + [{"source": "cfn", "auction_date": "2027-01-15", "doc_deadline": "2027-01-10"}] * 18
+                    + [{"source": "cfn", "auction_date": "2027-01-15", "doc_deadline": "2026-12-10"}] * 44,
+                    fh,
+                )
+            base = health.baseline_counts(con, tmp, today="2027-01-01")
+        # Takes max(200, median(1380, 1400)=1390) for judicial, and only the 18 open CFN lots
         self.assertEqual(base["judicial"], 1390)
-        self.assertEqual(base["cfn"], 80)
+        self.assertEqual(base["cfn"], 18)
+
+    def test_freshness_catches_stale_source_and_partial_fetches(self):
+        con = db.connect(":memory:")
+        db.record_run(con, "judicial", fetched=1450, upcoming=None, status="fetched")
+        db.record_run(con, "judicial", fetched=1400, upcoming=None, status="fetched")
+        db.record_run(con, "biess", fetched=75, upcoming=None, status="fetched")
+        # Simulate first failure on judicial
+        db.record_run(con, "judicial", fetched=0, upcoming=None, status="error", detail="Timeout")
+        base_f = health.baseline_fetched(con)
+        self.assertEqual(base_f["judicial"], 1425)
+        self.assertEqual(health.consecutive_fetch_failures(con, "judicial"), 1)
+        self.assertEqual(health.consecutive_fetch_failures(con, "biess"), 0)
+
+        w1, c1 = health.check_freshness(
+            {"judicial": (0, "error"), "biess": (75, "fetched")},
+            base_f,
+            {"judicial": 1, "biess": 0},
+        )
+        self.assertEqual(len(w1), 1)
+        self.assertEqual(c1, [])
+
+        # Second consecutive failure escalates to critical
+        db.record_run(con, "judicial", fetched=0, upcoming=None, status="error", detail="Detached DOM")
+        streak = health.consecutive_fetch_failures(con, "judicial")
+        self.assertEqual(streak, 2)
+        w2, c2 = health.check_freshness(
+            {"judicial": (0, "error"), "biess": (30, "fetched")},
+            base_f,
+            {"judicial": streak, "biess": 0},
+        )
+        self.assertEqual(len(w2), 2)  # judicial failed + biess partial fetch (-60%)
+        self.assertEqual(len(c2), 1)  # only judicial is >= 2 consecutive failures
+        md = health.format_freshness_alert(w2, c2, {"judicial": (0, "error"), "biess": (30, "fetched")}, base_f)
+        self.assertIn("stale source", md)
+        self.assertIn("1425", md)
+
+        # A healthy fetch resets consecutive failure streak to 0
+        db.record_run(con, "judicial", fetched=1350, upcoming=None, status="fetched")
+        self.assertEqual(health.consecutive_fetch_failures(con, "judicial"), 0)
+        self.assertEqual(health.check_freshness({"judicial": (1350, "fetched")}, base_f, {"judicial": 0}), ([], []))
+
+    def test_today_ec_returns_date(self):
+        self.assertRegex(db.today_ec().isoformat(), r"^\d{4}-\d{2}-\d{2}$")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 """SQLite store, multi-source. The same schema is mirrored to Cloudflare D1 (api/schema.sql)."""
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 LOT_COLS = ["id", "source", "code", "institution", "type", "type_group", "province", "canton", "parish", "address",
             "auction_date", "doc_deadline", "visit_date", "hearing_date", "bids_end", "appraisal", "base_value",
@@ -35,6 +35,11 @@ CREATE TABLE IF NOT EXISTS scrape_runs (
 
 def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def today_ec() -> date:
+    """Current calendar date in Ecuador (UTC-5), matching app/ and api/."""
+    return (datetime.now(timezone.utc) - timedelta(hours=5)).date()
 
 
 def connect(path="remates.db"):

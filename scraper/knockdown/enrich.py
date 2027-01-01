@@ -9,7 +9,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 
 log = logging.getLogger("knockdown.enrich")
-MODEL = os.getenv("REMATES_MODEL", "claude-sonnet-5-5")
+MODEL = os.getenv("REMATES_MODEL", "claude-sonnet-4-5")
 
 RED_FLAGS = {
     "occupied": r"(?<!des)\bocupad|\bhabitad[oa] por|\barrendad|\binquilin",
@@ -33,17 +33,17 @@ POSITIVES = {
 }
 
 _AREA = r"(?<![\w.,])(\d+(?:[.,]\d+)*)\s*(m2|m²|mts2|metros cuadrados|ha\b|hect[aá]reas)"
-HEURISTIC_VERSION = 3  # bump to re-parse every stored description with the current rules
+HEURISTIC_VERSION = 4  # bump to re-parse every stored description with the current rules
 MAX_PPM2 = 4000  # no property in Ecuador is appraised above ~$4,000/m2: a higher figure means we read the wrong area
 
 
-def _to_float(s: str) -> float:
+def _to_float(s: str, *, dot_thousands: bool = True) -> float:
     s = s.strip()
     if "," in s and "." in s:  # both: the last one is the decimal separator
         s = s.replace(".", "").replace(",", ".") if s.rfind(",") > s.rfind(".") else s.replace(",", "")
     elif "," in s:  # Ecuadorian texts mostly use comma decimals: 127,00 / 1.234,5
         s = s.replace(",", "") if re.fullmatch(r"\d{1,3}(,\d{3})+", s) else s.replace(",", ".")
-    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", s):
+    elif dot_thousands and re.fullmatch(r"\d{1,3}(\.\d{3})+", s):
         s = s.replace(".", "")
     if s.count(".") > 1:  # malformed like 2.022.74: last dot is the decimal point
         head, _, tail = s.rpartition(".")
@@ -61,8 +61,10 @@ def _clean(t: str) -> str:
 
 
 def _area(m) -> float:
-    v = _to_float(m.group(1))
-    return v * 10000 if m.group(2).startswith(("ha", "hect")) else v
+    is_ha = m.group(2).startswith(("ha", "hect"))
+    # Cadastral hectare measurements routinely use 3-decimal dot notation ("2.666 hectáreas" = 26,660 m²)
+    v = _to_float(m.group(1), dot_thousands=not is_ha)
+    return v * 10000 if is_ha else v
 
 
 def _area_near(text: str, keys: str, skip: str | None = None) -> float | None:
@@ -76,8 +78,7 @@ def _area_near(text: str, keys: str, skip: str | None = None) -> float | None:
         window = text[m.end(): m.end() + 120]
         a = re.search(_AREA, window)
         if a:
-            v = _to_float(a.group(1))
-            return v * 10000 if a.group(2).startswith(("ha", "hect")) else v
+            return _area(a)
     return None
 
 
@@ -109,8 +110,7 @@ def heuristic(desc: str | None, lot_type: str | None) -> dict:
     if land is None:
         a = re.search(_AREA, t)
         if a:
-            v = _to_float(a.group(1))
-            land = v * 10000 if a.group(2).startswith(("ha", "hect")) else v
+            land = _area(a)
     if sc:
         built = _area(sc)
     unit = bool(lot_type) and any(k in lot_type.lower() for k in ("departamento", "oficina", "local", "bodega", "parqueadero"))

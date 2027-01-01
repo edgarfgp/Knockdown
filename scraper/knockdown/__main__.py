@@ -17,7 +17,7 @@ import os
 import re
 import logging
 import sys
-from datetime import date, timedelta
+from datetime import timedelta
 
 from . import geo, health, history, vehicles, bid, border, db, enrich, photos, report, score, scrape
 from .sources import biess, cfn
@@ -53,11 +53,13 @@ def main():
     left = lambda: a.deadline_minutes - (_time.monotonic() - started) / 60 if a.deadline_minutes else 1e9  # noqa: E731
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s", datefmt="%H:%M:%S")
     log = logging.getLogger("knockdown")
-    today = date.today().isoformat()
+    today_d = db.today_ec()
+    today = today_d.isoformat()
     a.dfrom = a.dfrom or today
     stages = STAGES if a.stage == "daily" else [a.stage]
     sources = set(a.sources.split(","))
     con = db.connect(a.db)
+    fetch_results: dict[str, tuple[int, str]] = {}
 
     if "listings" in stages:
         if "judicial" in sources:
@@ -68,9 +70,11 @@ def main():
                 if rows and null_dates / len(rows) > 0.25:
                     log.warning("judicial: %d/%d rows had unparsed auction_date", null_dates, len(rows))
                 db.record_run(con, "judicial", len(rows), None, "fetched", f"null_dates={null_dates}" if null_dates else None)
+                fetch_results["judicial"] = (len(rows), "fetched")
             except Exception as e:  # noqa: BLE001
                 log.error("judicial listings failed: %s", e)
                 db.record_run(con, "judicial", 0, None, "error", str(e)[:200])
+                fetch_results["judicial"] = (0, "error")
                 rows = []
             db.upsert_lots(con, [{**r, "source": "judicial", "institution": "Función Judicial",
                                   "source_url": scrape.BASE} for r in rows])
@@ -84,10 +88,12 @@ def main():
                     with_ids = [{**r, "id": f"{r['source']}:{r['code']}"} for r in rows]
                     db.upsert_features(con, enrich.enrich(with_ids, use_llm=False))
                     db.record_run(con, name, len(rows), None, "fetched")
+                    fetch_results[name] = (len(rows), "fetched")
                     log.info("%s: %d lots", name, len(rows))
                 except Exception as e:  # noqa: BLE001  one broken source must not stop the run
                     log.error("%s failed: %s", name, e)
                     db.record_run(con, name, 0, None, "error", str(e)[:200])
+                    fetch_results[name] = (0, "error")
 
     if "details" in stages and "judicial" in sources:
         codes = db.judicial_missing_details(con, a.dfrom)
@@ -106,7 +112,10 @@ def main():
 
     if "photos" in stages:
         upcoming = [dict(r) for r in con.execute(
-            "SELECT id, source, code, photo_url, gallery FROM lots WHERE auction_date >= ? AND auction_date <= ?", (a.dfrom, a.dto))]
+            """SELECT id, source, code, photo_url, gallery FROM lots
+               WHERE auction_date >= ? AND auction_date <= ?
+                 AND (doc_deadline IS NULL OR doc_deadline >= ?)""",
+            (a.dfrom, a.dto, a.dfrom))]
         photos.fetch_public([l for l in upcoming if l["source"] != "judicial"])
         # lots with no photo at all first, then single-photo lots that still need their full gallery
         todo = [l for l in upcoming if l["source"] == "judicial" and not photos.gallery_done(l["id"])]
@@ -132,7 +141,10 @@ def main():
 
     if "geo" in stages:
         upcoming = [dict(r) for r in con.execute(
-            "SELECT * FROM lots WHERE auction_date >= ? AND auction_date <= ?", (a.dfrom, a.dto))]
+            """SELECT * FROM lots
+               WHERE auction_date >= ? AND auction_date <= ?
+                 AND (doc_deadline IS NULL OR doc_deadline >= ?)""",
+            (a.dfrom, a.dto, a.dfrom))]
         try:
             budget = max(1.0, min(a.geo_minutes or 1e9, left() - 12))  # keep 12 min for analyze/report/export
             log.info("geo: %d lots placed", geo.run(con, upcoming, budget))
@@ -143,7 +155,11 @@ def main():
     if {"analyze", "report", "export"} & set(stages):
         market = history.stats(con)
         lots = score.score_all(db.all_lots(con), db.prior_rounds(con), market)  # peers use every lot ever seen
-        lots = [l for l in lots if l["auction_date"] and a.dfrom <= l["auction_date"] <= a.dto]
+        lots = [
+            l for l in lots
+            if l["auction_date"] and a.dfrom <= l["auction_date"] <= a.dto
+            and (not l.get("doc_deadline") or l["doc_deadline"] >= a.dfrom)
+        ]
         bid.apply(lots)
         for l in lots:
             l["border_zone"] = border.border_zone(l)
@@ -152,7 +168,7 @@ def main():
 
     export_by_src = None
     if "export" in stages:
-        baseline = health.baseline_counts(con, a.json_dir)
+        baseline = health.baseline_counts(con, a.json_dir, today=a.dfrom)
         reasons = health.check_export(lots, baseline)
         export_by_src = Counter(l.get("source") for l in lots if l.get("source"))
         if reasons and not a.force_export:
@@ -170,9 +186,9 @@ def main():
         report.write_csv(lots, f"{a.out}.csv")
         report.write_html(lots, f"{a.out}.html", f"Knockdown: upcoming auctions from {a.dfrom}")
         new = {r[0] for r in con.execute("SELECT id FROM lots WHERE substr(first_seen,1,10) >= ?",
-                                         ((date.today() - timedelta(days=1)).isoformat(),))}
+                                         ((today_d - timedelta(days=1)).isoformat(),))}
         report.write_digest(lots, "digest.md", today, {i.split(":", 1)[1] for i in new},
-                            (date.today() + timedelta(days=21)).isoformat())
+                            (today_d + timedelta(days=21)).isoformat())
         log.info("report: deals.csv, deals.html, digest.md")
 
     if "export" in stages:
@@ -183,8 +199,25 @@ def main():
         with open(f"{a.json_dir}/history.json", "w", encoding="utf-8") as fh:  # sell-through record for the app
             json.dump(market, fh, ensure_ascii=False, separators=(",", ":"))
         for src in sorted(SOURCES):
-            db.record_run(con, src, None, export_by_src.get(src, 0), "ok")
+            db.record_run(con, src, None, export_by_src.get(src, 0), "ok", "open")
         log.info("export: %d lots -> %s/lots.json", n, a.json_dir)
+
+    if fetch_results:
+        for stale_f in ("warn.md", "stale.flag"):
+            if os.path.exists(stale_f):
+                os.remove(stale_f)
+        fetched_base = health.baseline_fetched(con)
+        streaks = {src: health.consecutive_fetch_failures(con, src) for src in fetch_results}
+        warnings, criticals = health.check_freshness(fetch_results, fetched_base, streaks)
+        if warnings:
+            warn_md = health.format_freshness_alert(warnings, criticals, fetch_results, fetched_base)
+            with open("warn.md", "w", encoding="utf-8") as fh:
+                fh.write(warn_md)
+            log.warning("scrape freshness degraded: %s", "; ".join(warnings))
+        if criticals:
+            with open("stale.flag", "w", encoding="utf-8") as fh:
+                fh.write("\n".join(criticals) + "\n")
+            log.error("scrape freshness critical (2+ consecutive failures): %s", "; ".join(criticals))
 
 
 def _sql(v):

@@ -173,7 +173,19 @@ def _same(a: str | None, b: str | None) -> bool:
     return bool(a and b) and (a in b or b in a or a.split()[0] == b.split()[0])
 
 
+CANTON_ALIAS = {
+    "chordelec": "chordeleg",  # Función Judicial portal misspells Chordeleg (Azuay)
+}
+
+
+def norm_canton(canton: str | None) -> str | None:
+    if not canton:
+        return canton
+    return CANTON_ALIAS.get(fold(canton), canton)
+
+
 def canton_point(con, province: str, canton: str) -> tuple[float, float] | None:
+    canton = norm_canton(canton) or canton
     for q in (f"{canton}, {province}, Ecuador", f"{canton}, Ecuador"):
         for r in nominatim(con, q):
             if _same(r["state"], province) and r["type"] in ("county", "city", "town", "municipality", "village"):
@@ -217,9 +229,10 @@ def locate(con, lot: dict, canton_cache: dict) -> tuple[float, float, str, str] 
         return p[0], p[1], "exact", "coordinates in the listing"
     if not centre:
         return None
+    canton_q = norm_canton(lot.get("canton")) or lot.get("canton")
     best = None
     for name, is_addr in place_queries(lot):
-        for r in nominatim(con, f"{name}, {lot['canton']}, {lot['province']}, Ecuador"):
+        for r in nominatim(con, f"{name}, {canton_q}, {lot['province']}, Ecuador"):
             prec = KIND.get(r["type"] or "")
             if not prec or prec in ("canton", "province") or not _same(r["state"], lot["province"]):
                 continue
