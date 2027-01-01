@@ -1,6 +1,6 @@
 # Knockdown: daily digest 2027-01-01
 
-1404 upcoming lots tracked, 4 new today, 367 worth bidding on.
+1360 upcoming lots tracked, 4 new today, 367 worth bidding on.
 
 ## Best deals, next auctions (to 2027-01-22)
 
@@ -53,7 +53,7 @@
 | Función Judicial EC-RJ-144853 | 2030-10-14 | Tungurahua/Quero | Terreno | $1,206 | - | $1,159 | - | 62.5 |  |
 | Función Judicial EC-RJ-160170 | 2027-01-22 | Cotopaxi/Pujili | Terreno | $1,407 | - | $1,353 | - | 62.5 |  |
 | Función Judicial EC-RJ-159891 | 2027-01-29 | Morona Santiago/Morona | Muebles | $1,524 | $1,547 | $1,563 | $155 | 50.5 |  |
-| Banco del Pacífico 7137 | 2027-01-22 | Guayas/Guayaquil | Mueble | $1,618 | - | $1,245 | - | 22.5 |  |
 | Función Judicial EC-RJ-158920 | 2027-01-13 | Los Ríos/Quinsaloma | Terreno | $1,875 | $1,897 | $1,923 | $190 | 57.5 |  |
+| Función Judicial EC-RJ-160105 | 2027-02-02 | Bolívar/Guaranda | Terreno | $1,951 | - | $1,697 | - | 62.9 |  |
 
 Bids need a 10% deposit (15% for instalment bids), paid before the auction day. 1st and 2nd auctions accept nothing below 100% of the appraisal. Lots flagged fractional_rights, invasion or legal_issues need a lawyer's review.
