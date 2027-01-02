@@ -1,6 +1,6 @@
 # Knockdown: daily digest 2027-01-01
 
-1360 upcoming lots tracked, 4 new today, 367 worth bidding on.
+1406 upcoming lots tracked, 50 new today, 375 worth bidding on.
 
 ## Best deals, next auctions (to 2027-01-22)
 
@@ -29,17 +29,23 @@
 | Función Judicial EC-RJ-159435 | 2027-01-15 | Los Ríos/Ventanas | Casa | $4,817 | $4,917 | $6,175 | $492 | 92.5 |  |
 | Función Judicial EC-RJ-159676 | 2027-01-20 | Azuay/Cuenca | Casa | $3,008 | $3,077 | $3,857 | $308 | 92.5 |  |
 | Función Judicial EC-RJ-160282 | 2027-02-17 | Esmeraldas/Muisne | Casa | $17,910 | $18,237 | $22,962 | $1,824 | 92.5 |  |
+| Función Judicial EC-RJ-160337 | 2027-02-19 | Imbabura/San Miguel De Urcuqui | Casa | $22,421 | $22,827 | $28,745 | $2,283 | 92.5 |  |
 | Función Judicial EC-RJ-149801 | 2027-01-04 | El Oro/Las Lajas | Casa | $25,979 | $26,447 | $27,062 | $2,645 | 91.5 | poor_condition |
-| Función Judicial EC-RJ-159725 | 2027-01-29 | Morona Santiago/Morona | Terreno | $6,277 | $6,397 | $8,048 | $640 | 91.5 |  |
 
 ## New today (best first)
 
 | Code | Date | Location | Type | Min bid | Suggested bid | Max bid | Deposit 10% | Score | Flags |
 |---|---|---|---|---|---|---|---|---|---|
-| BIESS BIESS-GYE-2026-0092 | 2027-03-04 | Guayas/Durán | Casa | $79,272 | - | $60,978 | - | 35.5 |  |
-| BIESS BIESS-GYE-2026-0091 | 2027-03-09 | Guayas/Guayaquil | Casa | $71,476 | - | $54,982 | - | 35.5 |  |
-| Banco del Pacífico 7341 | 2027-02-05 | Guayas/Daule | Terreno | $107,909 | - | $83,007 | - | 32.5 |  |
-| Banco del Pacífico 7334 | 2027-02-04 | Chimborazo/Guano | Terreno | $166,201 | - | $102,278 | - | 27.5 |  |
+| Función Judicial EC-RJ-160337 | 2027-02-19 | Imbabura/San Miguel De Urcuqui | Casa | $22,421 | $22,827 | $28,745 | $2,283 | 92.5 |  |
+| Función Judicial EC-RJ-160368 | 2027-02-01 | Pichincha/Quito | Departamento | $127,999 | - | $107,670 | - | 67.6 | poor_condition |
+| Función Judicial EC-RJ-160370 | 2027-02-25 | Pichincha/Quito | Casa | $291,906 | - | $280,679 | - | 65.5 |  |
+| Función Judicial EC-RJ-160345 | 2027-02-15 | Morona Santiago/Sucua | Casa | $43,557 | $43,897 | $44,674 | $4,390 | 64.5 |  |
+| Función Judicial EC-RJ-160362 | 2027-03-09 | El Oro/Huaquillas | Casa | $38,763 | $39,067 | $39,757 | $3,907 | 62.5 |  |
+| Función Judicial EC-RJ-160347 | 2027-02-16 | Los Ríos/Baba | Terreno | $2,024 | - | $1,946 | - | 62.5 |  |
+| Función Judicial EC-RJ-160328 | 2027-02-22 | Santo Domingo De Los Tsáchilas/Santo Domingo | Casa | $62,695 | $63,177 | $64,303 | $6,318 | 62.5 |  |
+| Función Judicial EC-RJ-160352 | 2027-01-22 | Azuay/Cuenca | Terreno | $52,001 | - | $42,667 | - | 60.5 |  |
+| Función Judicial EC-RJ-160327 | 2027-02-01 | Carchi/Tulcan | Casa | $17,672 | $17,817 | $18,125 | $1,782 | 60.5 |  |
+| Función Judicial EC-RJ-160332 | 2027-02-12 | Loja/Saraguro | Terreno | $2,921 | $2,957 | $2,996 | $296 | 60.5 |  |
 
 ## Cheapest properties
 
