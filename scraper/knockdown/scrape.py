@@ -154,24 +154,39 @@ async def _click_if_present(page: "Page", selector: str) -> bool:
 
 async def _open_listings_view(page: "Page") -> tuple[str, list[list[str]]]:
     """Load the judicial portal, open the filtered province view, and return (selector, options)."""
+    from playwright.async_api import TimeoutError as PWTimeout
     last_err: Exception | None = None
     for attempt in range(4):
         try:
             await page.goto(BASE, wait_until="load", timeout=60000)
             await page.wait_for_function(
-                "!!document.getElementById('mapIcon') && typeof go_pichincha === 'function'",
+                """() => typeof RichFaces !== 'undefined' && (
+                    !!document.getElementById('mapIcon') ||
+                    [...document.querySelectorAll('select')].some(x => [...x.options].some(o => o.value === 'ECU01'))
+                )""",
                 timeout=30000,
             )
-            await _click_if_present(page, "#mapIcon")
-            await _settle(page, 1500)
-            await page.evaluate("go_pichincha()")  # any province opens the filtered view
-            await page.wait_for_function(
-                """() => [...document.querySelectorAll('select')]
-                         .some(x => [...x.options].some(o => o.value === 'ECU01'))""",
-                timeout=30000,
-            )
-            await _settle(page, 1000)
             sel = await _province_selector(page)
+            if not sel:
+                # Clicking #mapIcon loads the SVG map panel (which defines go_pichincha) via RichFaces AJAX
+                for _ in range(4):
+                    await page.evaluate("document.getElementById('mapIcon')?.click()")
+                    try:
+                        await page.wait_for_function("typeof go_pichincha === 'function'", timeout=8000)
+                        break
+                    except PWTimeout:
+                        continue
+                else:
+                    raise RuntimeError("map panel did not load after clicking #mapIcon")
+                await _settle(page, 600)
+                await page.evaluate("go_pichincha()")  # any province opens the filtered view
+                await page.wait_for_function(
+                    """() => [...document.querySelectorAll('select')]
+                             .some(x => [...x.options].some(o => o.value === 'ECU01'))""",
+                    timeout=30000,
+                )
+                await _settle(page, 800)
+                sel = await _province_selector(page)
             if not sel:
                 raise RuntimeError("province selector did not render")
             options = await page.eval_on_selector_all(
